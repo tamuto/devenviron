@@ -1,1 +1,1 @@
-FROM tamuto/devenviron:2026.11.1
+FROM tamuto/devenviron:2026.11.2
