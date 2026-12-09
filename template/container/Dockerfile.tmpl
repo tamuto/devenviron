@@ -133,11 +133,27 @@ RUN curl -fsSL https://get.volta.sh | bash \
 # Ubuntu 24.04系のベースイメージはPEP 668によりpip installが拒否されるため
 # --break-system-packagesが要る。ただし古いpipはこのオプションを持たないので、
 # 対応している場合のみ付与する。
-RUN pip_opts="--no-cache-dir"; \
-    if pip install --help 2>/dev/null | grep -q -- --break-system-packages; then \
-        pip_opts="$pip_opts --break-system-packages"; \
-    fi \
-&&  pip install $pip_opts \
+#
+# パッケージを入れる前にpip自体を最新化する。ベースイメージ同梱のpipは
+# イメージの作成時点で固定されており、古いままだと新しいwheel形式や
+# メタデータの解釈で失敗することがあるため。
+# オプションの判定は最新化の後にやり直す(古いpipでは判定が外れるため)。
+#
+# aptで入れたpip(Ubuntu系)はRECORDファイルを持たず、pipから
+# アンインストールできないため通常の更新は失敗する。その場合は
+# --ignore-installed で /usr/local 側へ入れ直し、aptのpipを上書きせずに優先させる。
+RUN set -e; \
+    pip_opts() { \
+        opts="--no-cache-dir"; \
+        if pip install --help 2>/dev/null | grep -q -- --break-system-packages; then \
+            opts="$opts --break-system-packages"; \
+        fi; \
+        echo "$opts"; \
+    }; \
+    pip install $(pip_opts) --upgrade pip \
+        || pip install $(pip_opts) --upgrade --ignore-installed pip; \
+    hash -r; \
+    pip install $(pip_opts) \
     poetry \
     boto3 \
     twine \
