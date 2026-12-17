@@ -40,6 +40,8 @@ curl -H 'Accept: application/vnd.github.raw' https://api.github.com/repos/tamuto
 | --- | --- | --- |
 | [`envs/devcontainer/`](./envs/devcontainer/) | VSCodeのdevcontainerで利用する（従来からの方式） | VSCodeの`Reopen in Container` |
 | [`envs/denv-cc-remote/`](./envs/denv-cc-remote/) | Claude CodeをRemote Control付きで動かす。devcontainerを前提とせずdocker composeで起動し、セッションは[booth](./tools/booth/)が作る | `docker compose up -d` → `booth open <名前>`（[手順](./envs/denv-cc-remote/README.md)） |
+| [`envs/denv-rust/`](./envs/denv-rust/) | Rust開発用のdevcontainer（サンプル）。ビルド時点の最新のstableを導入する | VSCodeの`Reopen in Container`（[手順](./envs/denv-rust/README.md)） |
+| [`envs/denv-go/`](./envs/denv-go/) | Go開発用のdevcontainer（サンプル）。ビルド時点の最新のstableを導入する | VSCodeの`Reopen in Container`（[手順](./envs/denv-go/README.md)） |
 
 レジストリへ公開しているのはベースイメージの`tamuto/devenviron`だけで、
 `envs/`配下の各環境は利用者の手元でビルドする。

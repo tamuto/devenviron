@@ -1,8 +1,8 @@
 #!/bin/sh
 # envs/配下のFROMを指定したバージョンへ揃える。
 #
-# 「配布するバージョン」を持つのはこの3ファイルだけである。
-# 3者が食い違うと、VSCode・Claude Code・Codexの各環境で
+# 「配布するバージョン」を持つのは envs/ 配下の各 Dockerfile だけである。
+# 食い違うと、VSCode・Claude Code・Codex・言語別の各環境で
 # 環境が変わってしまうため、必ず同時に更新する。
 #
 # deploy.sh がpush成功後に自動で呼ぶ。単独でも実行できる。
@@ -24,7 +24,7 @@ if [ "$tag" = "latest" ]; then
     exit 1
 fi
 
-files="envs/devcontainer/Dockerfile envs/denv-cc-remote/Dockerfile envs/denv-cdx-remote/Dockerfile"
+files="envs/devcontainer/Dockerfile envs/denv-cc-remote/Dockerfile envs/denv-cdx-remote/Dockerfile envs/denv-rust/Dockerfile envs/denv-go/Dockerfile"
 
 changed=0
 for f in $files; do
@@ -49,7 +49,7 @@ for f in $files; do
     changed=1
 done
 
-# 3ファイルが揃っていることを確認する。ここがズレると環境の統一が崩れる。
+# 全ファイルが揃っていることを確認する。ここがズレると環境の統一が崩れる。
 for f in $files; do
     v=$(sed -n 's|^FROM tamuto/devenviron:\(.*\)$|\1|p' "$f")
     if [ "$v" != "$tag" ]; then
