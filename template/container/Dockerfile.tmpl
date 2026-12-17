@@ -197,6 +197,29 @@ RUN case "$(dpkg --print-architecture)" in \
 &&  dpkg -i session-manager-plugin.deb \
 &&  rm session-manager-plugin.deb
 
+# aws_signing_helper (IAM Roles Anywhere の認証ヘルパー)。
+# AWS外のマシンからX.509証明書で一時認証情報を得るために使う。
+# AWS CLI の credential_process から呼び出す想定。
+#
+# 「常に最新を導入する」方針の例外として、バージョンを固定している。
+# 配布元に latest を指すURLが無く、バージョンを指定しないと取得できないため。
+# 固定する以上はチェックサムも照合する(値は公式ドキュメントの表に載っている)。
+# 更新するときは、バージョンと両アーキテクチャのsha256をまとめて書き換えること。
+#   https://docs.aws.amazon.com/rolesanywhere/latest/userguide/credential-helper.html
+#
+# Linux向けの配布物は Amzn2023 向けのみである。glibc に動的リンクしているため、
+# ベースイメージで動くことを最後の version 実行で確かめ、動かなければビルドを失敗させる。
+ARG AWS_SIGNING_HELPER_VERSION=1.8.7
+RUN case "$(dpkg --print-architecture)" in \
+        amd64) ash_arch=X86_64;  ash_sha256=f11193c03ec71aec6f0f7523b734ba8d439f7c85dc09fa77011ea5e67ae33061 ;; \
+        arm64) ash_arch=Aarch64; ash_sha256=d2af61935d63be1b3d1d5cb17421b5d7e8ae4d40de01a257620846272cfb6bad ;; \
+        *) echo "unsupported architecture: $(dpkg --print-architecture)" >&2; exit 1 ;; \
+    esac \
+&&  curl -fsSL "https://rolesanywhere.amazonaws.com/releases/${AWS_SIGNING_HELPER_VERSION}/${ash_arch}/Linux/Amzn2023/aws_signing_helper" -o /usr/local/bin/aws_signing_helper \
+&&  echo "${ash_sha256}  /usr/local/bin/aws_signing_helper" | sha256sum -c - \
+&&  chmod 0755 /usr/local/bin/aws_signing_helper \
+&&  aws_signing_helper version
+
 # devenviron が用意するシェル設定。
 # 以前は resources/bash_aliases を /root/.bashrc として COPY していたが、
 # これはベースイメージ側の .bashrc を丸ごと消してしまっていた。
