@@ -127,6 +127,30 @@ RUN . /etc/os-release \
 &&  apt-get install -y docker-ce-cli docker-buildx-plugin docker-compose-plugin \
 &&  apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# Amazon ECR の認証ヘルパー (docker-credential-ecr-login)。
+# AWSの認証情報から ECR のトークンを取得し、docker login を不要にする。
+# 有効にするには ~/.docker/config.json の credHelpers へ登録する(docs/docker.md)。
+#
+# aptにもパッケージはあるが版が古いため、公式の配布物から最新版を入れる。
+# 最新版の番号は GitHub の releases/latest のリダイレクト先から得る。
+# (API を使わないのは、未認証では回数制限に掛かりビルドが失敗し得るため)
+# 配布物と同じ場所にある .sha256 で照合する。
+RUN set -e; \
+    arch="$(dpkg --print-architecture)"; \
+    case "$arch" in amd64|arm64) ;; \
+        *) echo "unsupported architecture: $arch" >&2; exit 1 ;; \
+    esac; \
+    tag="$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/awslabs/amazon-ecr-credential-helper/releases/latest)"; \
+    ver="${tag##*/v}"; \
+    base="https://amazon-ecr-credential-helper-releases.s3.us-east-2.amazonaws.com/${ver}/linux-${arch}"; \
+    mkdir /tmp/ecr-login; \
+    curl -fsSL "${base}/docker-credential-ecr-login" -o /tmp/ecr-login/docker-credential-ecr-login; \
+    curl -fsSL "${base}/docker-credential-ecr-login.sha256" -o /tmp/ecr-login/docker-credential-ecr-login.sha256; \
+    (cd /tmp/ecr-login && sha256sum -c docker-credential-ecr-login.sha256); \
+    install -m 0755 /tmp/ecr-login/docker-credential-ecr-login /usr/local/bin/; \
+    rm -rf /tmp/ecr-login; \
+    docker-credential-ecr-login -v
+
 RUN curl -fsSL https://get.volta.sh | bash \
 &&  /root/.volta/bin/volta install node pnpm
 

@@ -60,6 +60,7 @@ _ver "session-manager-plugin" session-manager-plugin --version
 _ver "aws_signing_helper"    aws_signing_helper version
 _ver "docker"                docker --version
 _ver "docker compose"        docker compose version
+_ver "ecr-login"             docker-credential-ecr-login version
 _ver "git"                   git --version
 _ver "git-lfs"               git-lfs --version
 _ver "svn"                   svn --version

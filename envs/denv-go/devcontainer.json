@@ -1,0 +1,86 @@
+{
+	"name": "denv-go",
+	"build": {
+		"dockerfile": "./Dockerfile"
+	},
+	"workspaceFolder": "/workspaces",
+	"workspaceMount": "source=${localWorkspaceFolder},target=/workspaces,type=bind,consistency=delegated",
+	"mounts": [
+		"source=${localWorkspaceFolder}/.devcontainer/denv/.ssh,target=/root/.ssh,type=bind,consistency=cached",
+		"source=${localWorkspaceFolder}/.devcontainer/denv/.aws,target=/root/.aws,type=bind,consistency=cached",
+		"source=${localWorkspaceFolder}/.devcontainer/denv/.gitconfig,target=/root/.gitconfig,type=bind,consistency=cached",
+		"source=${localWorkspaceFolder}/.devcontainer/denv/.git-credentials,target=/root/.git-credentials,type=bind,consistency=cached",
+		"source=${localWorkspaceFolder}/.devcontainer/denv/.npmrc,target=/root/.npmrc,type=bind,consistency=cached",
+		"source=${localWorkspaceFolder}/.devcontainer/denv/.config,target=/root/.config,type=bind,consistency=cached",
+		// コンテナ内からdockerコマンドを使うためのホストのソケット。
+		// 起動するコンテナはホスト上の兄弟コンテナになる。詳細はdocs/docker.mdを参照。
+		"source=/var/run/docker.sock,target=/var/run/docker.sock,type=bind",
+		// モジュールとビルドのキャッシュ。コンテナを作り直しても再取得しないようボリュームに置く。
+		"source=denv-go-modcache,target=/root/go/pkg/mod,type=volume",
+		"source=denv-go-buildcache,target=/root/.cache/go-build,type=volume"
+	],
+	"containerEnv": {
+		// コンテナ内からdocker runする際の-vはホスト側のパスとして解釈される。
+		// /workspacesに対応するホスト側のパスをここで渡しておく。
+		"DENV_HOST_WORKSPACES": "${localWorkspaceFolder}"
+	},
+	"features": {
+	},
+	"customizations": {
+		"vscode": {
+			"settings": {
+				"explorer.autoReveal": false,
+				"editor.renderWhitespace": "boundary",
+				"files.insertFinalNewline": true,
+				"files.trimFinalNewlines": true,
+				"files.trimTrailingWhitespace": true,
+				"[python]": {
+					"diffEditor.ignoreTrimWhitespace": false,
+					"editor.formatOnType": true,
+					"editor.wordBasedSuggestions": "off",
+					"editor.tabSize": 4
+				},
+				"[javascript]": {
+					"editor.tabSize": 2
+				},
+				"[javascriptreact]": {
+					"editor.tabSize": 2
+				},
+				"[json]": {
+					"editor.tabSize": 2
+				},
+				"[markdown]": {
+					"editor.wordWrap": "on",
+					"files.trimTrailingWhitespace": false
+				},
+				"[typescript]": {
+					"editor.tabSize": 2
+				},
+				"[typescriptreact]": {
+					"editor.tabSize": 2
+				},
+				"workbench.editor.wrapTabs": true,
+				"explorer.confirmDragAndDrop": false,
+				"javascript.updateImportsOnFileMove.enabled": "always",
+				"typescript.updateImportsOnFileMove.enabled": "always"
+			},
+			"extensions": [
+				"ms-python.python",
+				"ms-python.vscode-pylance",
+				"ms-python.flake8",
+				"usernamehw.errorlens",
+				"oderwat.indent-rainbow",
+				"shardulm94.trailing-spaces",
+				"hashicorp.terraform",
+				"yzhang.markdown-all-in-one",
+				"bierner.markdown-mermaid",
+				"rangav.vscode-thunder-client",
+				"golang.go"
+			]
+		}
+	},
+	"runArgs": [
+		"--add-host=host.docker.internal:host-gateway"
+	],
+	"remoteUser": "root"
+}
