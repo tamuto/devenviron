@@ -31,8 +31,6 @@ services:
       # devcontainer / Claude Code remote と同じ認証情報・設定を共有する。
       - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.ssh:/root/.ssh
       - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.aws:/root/.aws
-      - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.gitconfig:/root/.gitconfig
-      - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.git-credentials:/root/.git-credentials
       - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.npmrc:/root/.npmrc
       - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.config:/root/.config
       # docker-outside-of-docker。権限上の注意は docs/docker.md を参照。

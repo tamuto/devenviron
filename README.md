@@ -56,7 +56,7 @@ ssh鍵やAWSの認証情報など、各環境で共有するものはホスト�
 | 種別 | 対象 |
 | --- | --- |
 | ディレクトリ | `.ssh` / `.aws` / `.config` |
-| ファイル | `.gitconfig` / `.git-credentials` / `.npmrc` |
+| ファイル | `.npmrc` |
 | Claude Code用 | `.claude` / `.claude.json`（denv-cc-remoteのみ） |
 
 **bind mountする共通設定は各環境で同じ実体を共有する。**
@@ -69,6 +69,30 @@ devcontainerにはClaude Codeを導入しない方針であるため、
 認証トークンは`.claude/.credentials.json`に、組織情報とRemote Controlの
 可否判定に使う機能フラグのキャッシュは`.claude.json`に分かれて保存されるため、
 両方を永続化しないとRemote Controlが起動できなくなる。
+
+### gitの設定と認証情報
+
+gitの設定と認証情報は`.config/git/config`と`.config/git/credentials`に置く。
+`.config`ごとマウントされるため、個別のマウントは無い。
+gitは`~/.gitconfig`・`~/.git-credentials`が無ければ、これらを読み書きする。
+
+以前は`.gitconfig`と`.git-credentials`をファイル単位でマウントしていたが、廃止した。
+gitはファイルを書き換えるときにlockファイルを作ってrenameで置き換えるが、
+ファイル単位のマウントポイントへのrenameは`EBUSY`で失敗する。
+このため`git push`のたびに`unable to write credential store: Device or resource busy`が出て、
+新しいトークンの保存や`git config --global`での設定変更もできなかった。
+
+以前の配置のまま使っている場合は、ホスト側で以下を実行して移す。
+
+```sh
+cd .devcontainer/denv
+mkdir -p .config/git
+mv .gitconfig .config/git/config
+mv .git-credentials .config/git/credentials
+```
+
+`.config/git/credentials`は空でも作っておくこと。
+無いとgitは`~/.git-credentials`を新規に作って保存し、コンテナを作り直すと消える。
 
 bind mountのソースが存在しないとDockerがそれを**ディレクトリとして作る**。
 ファイルであるべきものがディレクトリになると起動できなくなるため、

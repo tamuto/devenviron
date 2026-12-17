@@ -51,7 +51,7 @@ services:
       # これが失われると remote-control が
       # "Unable to determine your organization" で起動できなくなる。
       # 単一ファイルは名前付きボリュームで扱えないため、
-      # .gitconfig などと同じく bind mount とする。
+      # .npmrc などと同じく bind mount とする。
       # 事前にホスト側へ実体を作っておくこと(README の準備手順を参照)。
       - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.claude:/root/.claude
       - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.claude.json:/root/.claude.json
@@ -75,8 +75,6 @@ services:
       # 参照する設定が環境によって変わるのは筋が通らない。
       - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.ssh:/root/.ssh
       - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.aws:/root/.aws
-      - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.gitconfig:/root/.gitconfig
-      - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.git-credentials:/root/.git-credentials
       - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.npmrc:/root/.npmrc
       # uv / poetry / git などの設定が入る。イメージ側に /root/.config は無いため、
       # このマウントで隠れるものはない。

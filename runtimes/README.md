@@ -23,8 +23,6 @@ docker run --rm -d \
   -v $WORKSPACES_ROOT:/workspaces \
   -v $WORKSPACES_ROOT/.devcontainer/denv/.ssh:/root/.ssh \
   -v $WORKSPACES_ROOT/.devcontainer/denv/.aws:/root/.aws \
-  -v $WORKSPACES_ROOT/.devcontainer/denv/.gitconfig:/root/.gitconfig \
-  -v $WORKSPACES_ROOT/.devcontainer/denv/.git-credentials:/root/.git-credentials \
   -v $WORKSPACES_ROOT/.devcontainer/denv/.npmrc:/root/.npmrc \
   -v $WORKSPACES_ROOT/.devcontainer/denv/.config:/root/.config \
   <image>:<tag> \
