@@ -69,3 +69,33 @@ dockerデーモンへ接続できるということは、
 devenvironは元々「自分の開発機で自分の権限で動かす」前提の環境であり、
 コンテナも`remoteUser: root`で動かしている。その前提の上での機能である。
 共有マシンや、第三者のコードを検証する用途では、この点を理解した上で使うこと。
+
+## ECRへの認証（docker-credential-ecr-login）
+
+イメージには Amazon ECR の認証ヘルパー`docker-credential-ecr-login`を入れている。
+登録しておくと、`aws ecr get-login-password | docker login ...`を実行しなくても、
+AWSの認証情報（`~/.aws`、SSO、Roles Anywhere など）から自動でトークンを取得して
+ECRへpush / pullできる。
+
+既定では有効になっていない。使うレジストリを`~/.docker/config.json`の
+`credHelpers`へ登録する。
+
+```json
+{
+  "credHelpers": {
+    "123456789012.dkr.ecr.ap-northeast-1.amazonaws.com": "ecr-login"
+  }
+}
+```
+
+`credsStore`に`ecr-login`を指定すると全レジストリが対象になり、
+Docker Hub など ECR 以外へのログインが効かなくなるため使わない。
+
+利用するプロファイルは通常のAWS CLIと同じく`AWS_PROFILE`で切り替えられる。
+
+**`~/.docker`はマウントしていないため、コンテナを作り直すと設定が消える。**
+残したい場合は、マウント済みの`~/.config`配下に置いて`DOCKER_CONFIG`で参照させる。
+
+```bash
+export DOCKER_CONFIG=/root/.config/docker
+```

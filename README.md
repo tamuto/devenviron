@@ -135,6 +135,7 @@ tmuxはベースイメージに含まれているため、コンテナ側の追�
   * uv
 * その他
   * docker CLI (docker compose / buildx)
+  * amazon-ecr-credential-helper (docker-credential-ecr-login)
   * awscli (with session-manager-plugin)
   * twine
   * python-dotenv
