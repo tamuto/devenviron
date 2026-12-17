@@ -27,7 +27,7 @@ x86系だけをCI化するとビルド経路が二系統に分かれて管理が
 未指定のターゲットで空文字が埋め込まれる事故が起きる。
 
 現在、置換しているのは`{{BASEIMG}}`だけである。
-アーキテクチャ依存の取得物（AWS CLI・session-manager-plugin）は
+アーキテクチャ依存の取得物（AWS CLI・session-manager-plugin・aws_signing_helper）は
 `uname -m`と`dpkg --print-architecture`からビルド時に解決するため、
 スクリプト側で指定する必要がない。
 
@@ -120,7 +120,7 @@ docker image inspect tamuto/devenviron:<tag> --format '{{.Architecture}}'
 `FROM`はビルドするホストのアーキテクチャへ自動で解決される。
 アーキテクチャ依存の取得物もビルド時に解決するため、スクリプトの変更は要らない。
 
-AWS CLI・session-manager-plugin・terraform・docker CLIは
+AWS CLI・session-manager-plugin・aws_signing_helper・terraform・docker CLIは
 いずれもarm64向けの配布物が提供されていることを確認済みである。
 
 この結果、**バージョン番号を持つのはベースイメージだけ**になる。

@@ -134,6 +134,7 @@ tmuxはベースイメージに含まれているため、コンテナ側の追�
 * その他
   * docker CLI (docker compose / buildx)
   * awscli (with session-manager-plugin)
+  * aws_signing_helper (IAM Roles Anywhere)
   * twine
   * python-dotenv
   * build-essential / cmake / pkg-config
