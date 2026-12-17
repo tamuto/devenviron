@@ -1,0 +1,21 @@
+# denv-codex が全プロジェクトへ提供する環境共通設定。
+# プロジェクト固有の設定は、各リポジトリの .codex/config.toml に置く。
+
+# コンテナではOS keyringを前提にせず、永続化したCODEX_HOMEへ認証を保存する。
+cli_auth_credentials_store = "file"
+
+# Codex のサンドボックス(bubblewrap)はコンテナ内では動かない。
+# Docker の既定ではユーザー名前空間を作れず、
+#   bwrap: No permissions to create a new namespace
+# で失敗し、Codex がコマンドを一切実行できなくなる。
+# このため Codex 側のサンドボックスは使わず、コンテナ自体を隔離の境界とする。
+#
+# ただしコンテナには /workspaces 全体と docker.sock をマウントしている。
+# docker.sock はホストのroot権限に等しい(docs/docker.md)ため、
+# 承認の扱い(approval_policy)は既定のまま残し、操作の確認は人が行う。
+sandbox_mode = "danger-full-access"
+
+[mcp_servers.serena]
+command = "serena"
+args = ["start-mcp-server", "--context", "codex"]
+startup_timeout_sec = 60

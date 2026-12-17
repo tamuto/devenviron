@@ -29,11 +29,10 @@ ENV PATH="/root/.local/bin:${PATH}"
 #
 # serena init は設定の初期化。ビルド時に済ませておくことで、
 # 実行時に初期化が走らないようにする。
-# pythonのバージョンは指定しない。
-# serena-agent の要件は >=3.11 であり、ベースイメージのpythonがこれを満たすため、
-# uvが管理するCPythonを別途ダウンロードする必要がない。
-# (満たさないベースイメージの場合はuvが自動で取得するので、指定しなくても成立する)
-RUN uv tool install serena-agent \
+# pythonは3.13を指定する。ベースイメージのpython(3.15)では、依存する
+# tiktoken などにビルド済みのwheelが無く、ソースからのビルド(Rustが要る)で失敗するため。
+# 指定したバージョンはuvが自前で取得するため、ベースイメージ側の構成には依存しない。
+RUN uv tool install --python 3.13 serena-agent \
 &&  serena init < /dev/null
 
 # MCP サーバの登録はイメージ側では行わない。

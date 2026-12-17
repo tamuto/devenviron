@@ -17,17 +17,17 @@ command = "claude --remote-control {name}"
 # 毎回まっさらから始めたいなら false にする (booth open --continue で都度上書きできる)。
 continue = true
 
-# 1つのコンテナに全 booth を同居させる構成 (denv-cc-remote の既定)。
+# 1つのコンテナに全 booth を同居させる構成 (denv-claudecode の既定)。
 # service は compose のサービス名。
 [targets.denv]
-compose_file = "/workspaces/.devcontainer/denv-cc-remote/docker-compose.yaml"
+compose_file = "/workspaces/.devcontainer/denv-claudecode/docker-compose.yaml"
 service = "denv"
-# project = "denv-cc-remote"   # docker compose -p を明示したいとき
+# project = "denv-claudecode"   # docker compose -p を明示したいとき
 
 # プロジェクトごとにコンテナを分けている構成なら、service に {name} を書く。
 # booth 名と同じ名前のサービスへ exec する。
 # [targets.perproject]
-# compose_file = "/workspaces/.devcontainer/denv-cc-remote/docker-compose.yaml"
+# compose_file = "/workspaces/.devcontainer/denv-claudecode/docker-compose.yaml"
 # service = "{name}"
 
 # 個別に上書きしたい booth だけ書けばよい。書かなくても open できる。

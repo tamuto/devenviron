@@ -82,13 +82,13 @@ continue = true
 
 # One shared container hosting every booth.
 [targets.denv]
-compose_file = "/workspaces/.devcontainer/denv-cc-remote/docker-compose.yaml"
+compose_file = "/workspaces/.devcontainer/denv-claudecode/docker-compose.yaml"
 service = "denv"
-# project = "denv-cc-remote"   # passed as `docker compose -p` when set
+# project = "denv-claudecode"   # passed as `docker compose -p` when set
 
 # One container per project: `service` expands {name} to the booth name.
 # [targets.perproject]
-# compose_file = "/workspaces/.devcontainer/denv-cc-remote/docker-compose.yaml"
+# compose_file = "/workspaces/.devcontainer/denv-claudecode/docker-compose.yaml"
 # service = "{name}"
 
 # Only booths that need an override have to be listed.
@@ -203,7 +203,7 @@ claude as its main process becomes:
 ```yaml
 services:
   denv:
-    image: denv-cc-remote:local
+    image: denv-claudecode:local
     command: ["sleep", "infinity"]
 ```
 

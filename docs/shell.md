@@ -118,7 +118,7 @@ devenviron側の読み込みは`~/.bashrc`の末尾にあるため、
 **ただし`~/.bashrc`は永続化していない。**
 bind mountしているのは`.ssh` / `.aws` / `.config` / `.npmrc`などであり、
 `.bashrc`はその一覧に入っていない（`envs/devcontainer/devcontainer.json`の`mounts`と
-各remote環境の`compose.base.yaml`の`volumes`を参照）。
+各compose環境の`compose.base.yaml`の`volumes`を参照）。
 `docker restart`や`exec`では残るが、**コンテナを作り直すと消える**。
 
 残したい場合の選択肢は2つ。

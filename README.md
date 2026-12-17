@@ -39,7 +39,8 @@ curl -H 'Accept: application/vnd.github.raw' https://api.github.com/repos/tamuto
 | 環境 | 用途 | 起動 |
 | --- | --- | --- |
 | [`envs/devcontainer/`](./envs/devcontainer/) | VSCodeのdevcontainerで利用する（従来からの方式） | VSCodeの`Reopen in Container` |
-| [`envs/denv-cc-remote/`](./envs/denv-cc-remote/) | Claude CodeをRemote Control付きで動かす。devcontainerを前提とせずdocker composeで起動し、セッションは[booth](./tools/booth/)が作る | `docker compose up -d` → `booth open <名前>`（[手順](./envs/denv-cc-remote/README.md)） |
+| [`envs/denv-claudecode/`](./envs/denv-claudecode/) | Claude CodeをRemote Control付きで動かす。devcontainerを前提とせずdocker composeで起動し、セッションは[booth](./tools/booth/)が作る | `docker compose up -d` → `booth open <名前>`（[手順](./envs/denv-claudecode/README.md)） |
+| [`envs/denv-codex/`](./envs/denv-codex/) | Codex CLIを動かす。docker composeで起動し、Codexは`docker compose exec`か[booth](./tools/booth/)で起こす | `docker compose up -d` → `docker compose exec codex codex`（[手順](./envs/denv-codex/README.md)） |
 | [`envs/denv-rust/`](./envs/denv-rust/) | Rust開発用のdevcontainer（サンプル）。ビルド時点の最新のstableを導入する | VSCodeの`Reopen in Container`（[手順](./envs/denv-rust/README.md)） |
 | [`envs/denv-go/`](./envs/denv-go/) | Go開発用のdevcontainer（サンプル）。ビルド時点の最新のstableを導入する | VSCodeの`Reopen in Container`（[手順](./envs/denv-go/README.md)） |
 
@@ -57,14 +58,14 @@ ssh鍵やAWSの認証情報など、各環境で共有するものはホスト�
 | --- | --- |
 | ディレクトリ | `.ssh` / `.aws` / `.config` |
 | ファイル | `.npmrc` |
-| Claude Code用 | `.claude` / `.claude.json`（denv-cc-remoteのみ） |
+| Claude Code用 | `.claude` / `.claude.json`（denv-claudecodeのみ） |
 
 **bind mountする共通設定は各環境で同じ実体を共有する。**
 マウントの一覧は`envs/devcontainer/devcontainer.json`と
-`envs/denv-cc-remote/compose.base.yaml`に書かれており、揃えて管理する。
+`envs/denv-claudecode/compose.base.yaml`に書かれており、揃えて管理する。
 
 devcontainerにはClaude Codeを導入しない方針であるため、
-`.claude`と`.claude.json`をマウントするのはdenv-cc-remoteだけである。
+`.claude`と`.claude.json`をマウントするのはdenv-claudecodeだけである。
 この2つについては一覧が一致しない。
 認証トークンは`.claude/.credentials.json`に、組織情報とRemote Controlの
 可否判定に使う機能フラグのキャッシュは`.claude.json`に分かれて保存されるため、

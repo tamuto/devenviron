@@ -1,4 +1,4 @@
-# denv-cc-remote の起動定義。
+# denv-claudecode の起動定義。
 #
 # ■ コンテナは待機するだけ。セッションは booth が起こす
 #
@@ -30,7 +30,7 @@ services:
   denv:
     extends:
       file: compose.base.yaml
-      service: denv-cc-remote
+      service: denv-claudecode
     # モバイルや claude.ai に表示されるデバイス名。
     # 指定しないと Docker が既定でコンテナ ID を hostname にするため、
     # 16進の羅列が表示されて判別できない。
@@ -47,7 +47,7 @@ services:
   # another:
   #   extends:
   #     file: compose.base.yaml
-  #     service: denv-cc-remote
+  #     service: denv-claudecode
   #   hostname: another
 
 # extends では top-level の volumes は引き継がれないため、ここで宣言する。
