@@ -1,7 +1,7 @@
-# denv-cc-remote の共通設定。
+# denv-claudecode の共通設定。
 #
 # サービスは docker-compose.yaml 側で定義し、
-# このファイルの denv-cc-remote サービスを extends して共通設定を引き継ぐ。
+# このファイルの denv-claudecode サービスを extends して共通設定を引き継ぐ。
 #
 # このファイルは compose から直接読み込まれることはない。
 # docker-compose.yaml の extends から参照されるだけである。
@@ -15,12 +15,12 @@
 # ポート公開は不要。
 
 services:
-  denv-cc-remote:
+  denv-claudecode:
     # レジストリへは公開しない。各利用者の手元でビルドして使う。
     # バージョン番号を持つのはベースイメージ (Dockerfile の FROM) だけであり、
     # 「どの devenviron の上に構築されたか」で環境が一意に定まる。
     # local タグはローカルビルドであることを示すための固定値。
-    image: denv-cc-remote:local
+    image: denv-claudecode:local
     build:
       context: .
       dockerfile: Dockerfile

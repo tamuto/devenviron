@@ -83,14 +83,14 @@ continue = true
 
 # 1つのコンテナに全 booth を同居させる構成。
 [targets.denv]
-compose_file = "/workspaces/.devcontainer/denv-cc-remote/docker-compose.yaml"
+compose_file = "/workspaces/.devcontainer/denv-claudecode/docker-compose.yaml"
 service = "denv"
-# project = "denv-cc-remote"   # 指定すると docker compose -p に渡る
+# project = "denv-claudecode"   # 指定すると docker compose -p に渡る
 
 # プロジェクトごとにコンテナを分けている構成なら、service に {name} を書く。
 # booth 名と同じ名前のサービスへ exec する。
 # [targets.perproject]
-# compose_file = "/workspaces/.devcontainer/denv-cc-remote/docker-compose.yaml"
+# compose_file = "/workspaces/.devcontainer/denv-claudecode/docker-compose.yaml"
 # service = "{name}"
 
 # 上書きしたい booth だけ書けばよい。書かなくても open できる。
@@ -201,7 +201,7 @@ devenviron では `~/.claude` が `.devcontainer/denv/.claude` から bind mount
 ```yaml
 services:
   denv:
-    image: denv-cc-remote:local
+    image: denv-claudecode:local
     command: ["sleep", "infinity"]
 ```
 

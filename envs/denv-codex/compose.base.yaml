@@ -1,12 +1,13 @@
-# denv-cdx-remote の共通設定。
+# denv-codex の共通設定。
 # docker-compose.yaml のサービスから extends して利用する。
 #
-# remote-control はフォアグラウンドで動き、外向き接続だけで成立するため、
-# ポート公開は不要。
+# コンテナは待機するだけで、Codex は docker compose exec か booth で起こす。
+# 待機はイメージの CMD (sleep) が担うため、command は書かない。
+# Codex は外向きの通信だけで動くため、ポート公開は不要。
 
 services:
-  denv-cdx-remote:
-    image: denv-cdx-remote:local
+  denv-codex:
+    image: denv-codex:local
     build:
       context: .
       dockerfile: Dockerfile
@@ -18,17 +19,17 @@ services:
     tty: true
     restart: unless-stopped
     stop_grace_period: 30s
-    hostname: ${DENV_HOSTNAME:-denv-cdx}
+    hostname: ${DENV_HOSTNAME:-denv-codex}
     volumes:
       # 開発対象のワークスペース。
       - ${WORKSPACES_ROOT:-/root/workspaces}:/workspaces
-      # Codex の認証、セッション履歴、remote-control の enrollment 状態。
+      # Codex の認証とセッション履歴。
       # standalone 本体が入る /root/.codex とは分離し、設定はプロジェクト側の
       # .codex/config.toml またはイメージ側の /etc/codex/config.toml で管理する。
       - codex-state:/var/lib/codex
       # Serena の設定・インデックス・取得済み language server。
       - serena-data:/root/.serena
-      # devcontainer / Claude Code remote と同じ認証情報・設定を共有する。
+      # devcontainer / denv-claudecode と同じ認証情報・設定を共有する。
       - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.ssh:/root/.ssh
       - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.aws:/root/.aws
       - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.npmrc:/root/.npmrc
@@ -40,6 +41,6 @@ services:
     environment:
       - TZ=${TZ:-Asia/Tokyo}
       - DENV_HOST_WORKSPACES=${WORKSPACES_ROOT:-/root/workspaces}
-      # 認証やremote-control状態だけをvolumeへ保存する。
+      # 認証とセッション履歴だけをvolumeへ保存する。
       # standalone packageはイメージ内の/root/.codex/packagesをそのまま使う。
       - CODEX_HOME=/var/lib/codex

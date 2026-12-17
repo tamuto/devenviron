@@ -2,18 +2,17 @@
 #
 #   cp docker-compose.yaml.sample docker-compose.yaml
 #
-# Codex remote-control は共有 app-server をフォアグラウンドで動かす。
-# 同じ codex-state に対して複数サービスを起動しない。
+# コンテナはイメージの CMD (sleep) で待機する。
+# Codex は docker compose exec で起動するか、booth で tmux に起こす。
 # 全ワークスペースは /workspaces 以下から参照できる。
+#
+#   docker compose exec -w /workspaces/myproject codex codex
 
 services:
   codex:
     extends:
       file: compose.base.yaml
-      service: denv-cdx-remote
-    hostname: denv-cdx
-    # 新規セッションの開始位置として使いたいプロジェクトへ変更してもよい。
-    working_dir: /workspaces
+      service: denv-codex
 
 # extends では top-level の volumes は引き継がれないため、ここで宣言する。
 volumes:

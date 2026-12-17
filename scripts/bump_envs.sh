@@ -24,7 +24,7 @@ if [ "$tag" = "latest" ]; then
     exit 1
 fi
 
-files="envs/devcontainer/Dockerfile envs/denv-cc-remote/Dockerfile envs/denv-cdx-remote/Dockerfile envs/denv-rust/Dockerfile envs/denv-go/Dockerfile"
+files="envs/devcontainer/Dockerfile envs/denv-claudecode/Dockerfile envs/denv-codex/Dockerfile envs/denv-rust/Dockerfile envs/denv-go/Dockerfile"
 
 changed=0
 for f in $files; do

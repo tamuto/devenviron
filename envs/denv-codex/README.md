@@ -1,13 +1,22 @@
-# denv-cdx-remote
+# denv-codex
 
-Codex standalone の app-server を remote-control として常駐させる環境。
-devenviron をベースに、VSCode devcontainer や `denv-cc-remote` と同じ開発ツール・
-認証情報を利用できるようにしている。ポート公開は不要で、接続には Codex の
-`remote-control pair` が発行する短時間有効なコードを使う。
+Codex CLI を動かす環境。
+devenviron をベースに、VSCode devcontainer や `denv-claudecode` と同じ開発ツール・
+認証情報を利用できるようにしている。
+
+コンテナは待機するだけで、Codex は必要なときに起こす。
+起こし方は2通りある。
+
+- `docker compose exec` で直接起動する(対話UIがそのまま手元のターミナルに出る)
+- [booth](../../tools/booth/) で中の tmux に起こし、後から `attach` / `send` する
+
+以前は `codex remote-control` を常駐させてモバイルから操作する構成だったが、廃止した。
+remote-control は experimental のうえ仕様の変更が続き、公式のペアリング手順も
+ChatGPT デスクトップアプリ前提で、コンテナでの運用が文書化されていないため。
 
 ## 同梱しているもの
 
-- **Codex standalone** … 公式installerで導入。remote-controlを含む。
+- **Codex standalone** … 公式installerで導入。ビルド時点の最新版。
 - **Serena** … セマンティックなコード検索・編集を提供するMCP server。
 
 Codex本体、プロジェクト設定、実行時の状態は次のように分離する。
@@ -15,14 +24,13 @@ Codex本体、プロジェクト設定、実行時の状態は次のように分
 | 対象 | 保存場所 |
 | --- | --- |
 | standalone本体 | イメージ内の`/root/.codex/packages` |
-| 環境共通MCP | イメージ内の`/etc/codex/config.toml` |
+| 環境共通の設定とMCP | イメージ内の`/etc/codex/config.toml` |
 | プロジェクト固有MCP | 各リポジトリの`.codex/config.toml` |
 | プロジェクト固有skills | 各リポジトリの`.agents/skills` |
-| 認証・セッション・remote-control状態 | `codex-state` named volume |
+| 認証・セッション履歴 | `codex-state` named volume |
 
-実行時は`CODEX_HOME=/var/lib/codex`としている。`codex-state`には認証、チャット、
-remote-controlのenrollmentなど、Codexが管理する状態だけが保存される。
-MCPやskillsを永続化するために`/root/.codex`全体をbind mountすることはしない。
+実行時は`CODEX_HOME=/var/lib/codex`としている。`codex-state`には認証とセッション履歴など、
+Codexが管理する状態だけが保存される。
 
 ## 前提
 
@@ -53,17 +61,11 @@ Codex用のホストディレクトリを事前作成する必要はない。
 cp docker-compose.yaml.sample docker-compose.yaml
 ```
 
-`working_dir`は新規セッションの開始位置として使いたいプロジェクトへ変更できる。
-ワークスペース全体は常に`/workspaces`へmountされる。
-
-Codexのremote-controlは共有app-serverなので、Claude Code版のように
-プロジェクトごとのサービスを並べない。同じ`codex-state`に対して
-複数のremote-controlを起動すると、control socketや状態更新が競合する。
-
-### 3. イメージをビルドする
+### 3. イメージをビルドして起動する
 
 ```bash
 docker compose build
+docker compose up -d
 ```
 
 Jetsonでbuild中の名前解決に失敗する場合は次のようにする。
@@ -77,23 +79,18 @@ DENV_BUILD_NETWORK=host docker compose build
 初回だけdevice authenticationを行う。
 
 ```bash
-docker compose run --rm codex codex login --device-auth
-docker compose run --rm codex codex login status
+docker compose exec codex codex login --device-auth
+docker compose exec codex codex login status
 ```
 
-認証情報は`codex-state`へ保存される。対話UIからログインしたい場合は、代わりに
-次を実行する。
-
-```bash
-docker compose run --rm codex codex
-```
+認証情報は`codex-state`へ保存される。
 
 ### 5. プロジェクト設定を追加する（任意）
 
 環境共通のSerenaはイメージ側で登録済み。確認は次のコマンドで行う。
 
 ```bash
-docker compose run --rm codex codex mcp list
+docker compose exec codex codex mcp list
 ```
 
 プロジェクト固有のMCPは、対象リポジトリの`.codex/config.toml`へ追加する。
@@ -115,48 +112,51 @@ bearer_token_env_var = "PROJECT_API_TOKEN"
 ```
 
 プロジェクト固有のskillは`.agents/skills/<skill-name>/SKILL.md`、
-Codexへのリポジトリ共通指示は`AGENTS.md`へ置く。これらはリポジトリへcommitし、
-チームとremote-controlで同じ設定を利用する。
+Codexへのリポジトリ共通指示は`AGENTS.md`へ置く。
 
-### 6. remote-controlを起動する
+## 使い方
 
-```bash
-docker compose up -d
-docker compose logs -f
-```
+### 直接起動する
 
-コンテナのメインプロセスとして`codex remote-control`をフォアグラウンドで動かす。
-Docker Composeが直接監視し、`docker compose down`の停止シグナルも直接届く。
-
-### 7. ペアリングする
-
-remote-control起動後に、短時間有効なpairing codeを発行する。
+作業するプロジェクトを`-w`で指定して起動する。
 
 ```bash
-docker compose exec codex codex remote-control pair
+docker compose exec -w /workspaces/myproject codex codex
+
+# 前回の会話を続ける
+docker compose exec -w /workspaces/myproject codex codex resume --last
 ```
 
-表示されたcodeをCodexクライアントのRemote control pairing画面へ入力する。
-期限が切れた場合は同じコマンドで再発行できる。pairingが
-`enrollment completes`まで利用できないと表示された場合は、起動直後なので
-少し待って再実行する。接続状態は次でも確認できる。
+複数のプロジェクトで同時に起動してよい。セッションは別々に記録される。
+
+### booth で起こす
+
+booth のターゲットにこの環境を加え、起動するコマンドを`codex`にする。
+booth の`--continue`は Claude Code 用のため、`continue = false`とする。
+
+```toml
+[targets.codex]
+compose_file = "/workspaces/.devcontainer/denv-codex/docker-compose.yaml"
+service = "codex"
+
+[booths.myproject]
+target = "codex"
+command = "codex"
+continue = false
+```
 
 ```bash
-docker compose exec codex codex doctor
+booth open myproject
+booth attach myproject
 ```
+
+`booth status`は Claude Code 以外の状態を判定できないため`unknown`になる。
 
 ## 日常操作
 
 ```bash
-# 状態とログ
 docker compose ps
-docker compose logs -f
-
-# pairing codeの再発行
-docker compose exec codex codex remote-control pair
-
-# 停止
-docker compose down
+docker compose down      # 停止(volumeは残る)
 ```
 
 Codexの恒久的な更新はイメージを再buildして行う。
@@ -165,15 +165,20 @@ Codexの恒久的な更新はイメージを再buildして行う。
 
 ## 注意事項
 
-### 1つのcodex-stateにつきremote-controlは1つ
+### Codexのサンドボックスは使っていない
 
-`codex-state`にはremote-controlのcontrol socket、enrollment、チャット状態も保存される。
-このCompose環境を起動している間は、同じvolumeを使う別コンテナから
-`codex remote-control`を実行しない。
+Codex はコマンドを bubblewrap のサンドボックス内で実行するが、これはコンテナ内では動かない。
+Docker の既定ではユーザー名前空間を作れず、`bwrap: No permissions to create a new namespace`
+で失敗してコマンドを一切実行できなくなる。
 
-別プロセスが必要なら、Composeプロジェクトごとに異なるvolumeを用意する。
-通常の`docker compose down`ではvolumeは残るが、`docker compose down -v`を実行すると
-認証・ペアリング・ローカルチャットも削除される。
+このため`/etc/codex/config.toml`で`sandbox_mode = "danger-full-access"`とし、
+コンテナ自体を隔離の境界としている。`codex doctor`ではこの状態が
+`filesystem unrestricted`と表示される。
+
+ただし、このコンテナは`/workspaces`全体とホストの`docker.sock`をマウントしている。
+docker.sock はホストのroot権限に等しい（[docs/docker.md](../../docs/docker.md)）。
+承認の扱い（`approval_policy`）は既定のままとし、操作の確認は人が行う前提である。
+承認なしで動かす設定にする場合は、この点を理解した上で行うこと。
 
 ### 設定の配置
 
@@ -183,6 +188,8 @@ Serenaをすべてのプロジェクトから利用できるのはこの設定�
 プロジェクト固有MCPを`codex mcp add`でユーザー設定へ追加すると、
 `codex-state`内の設定に閉じてリポジトリから再現できなくなる。
 共有すべきMCPは`.codex/config.toml`を直接編集する。
+
+`docker compose down -v`を実行すると、認証とセッション履歴も削除される。
 
 ### コンテナ内からのDocker利用
 
@@ -202,11 +209,3 @@ standaloneの導入方法は
 - [MCP](https://developers.openai.com/codex/mcp)
 - [Build skills](https://developers.openai.com/codex/skills)
 - [Authentication](https://developers.openai.com/codex/auth)
-
-`remote-control`は現時点でCLI上もexperimental扱いであり、引数やpairing手順が
-変わる可能性がある。挙動が変わった場合は、まず次のhelpを確認する。
-
-```bash
-codex remote-control --help
-codex remote-control pair --help
-```

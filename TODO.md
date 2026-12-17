@@ -157,10 +157,10 @@ Claude Code を remote-control で起動する環境を新たに提供し、今�
 既存の devenviron（VSCode devcontainer 前提）とは**イメージ名・バージョン体系・セットアップ手順を分離**する。
 
 - [x] **3.1 イメージ名（決定 → 後に方針変更）**
-  - 当初は `tamuto/denv-cc-remote` として公開する前提だったが、
+  - 当初は `tamuto/denv-claudecode` として公開する前提だったが、
     **公開しない方針へ変更した。**
   - 理由:
-    - ベース（`tamuto/devenviron:2026.08.1`）と派生（`denv-cc-remote:2026.08.0`）が
+    - ベース（`tamuto/devenviron:2026.08.1`）と派生（`denv-claudecode:2026.08.0`）が
       同じ CalVer 形式で並ぶと、対応関係がタグから読み取れず混乱する。
     - 環境統一という目的は、すでにベースイメージ側で達成されている。
       python / node / terraform 等の実体は `FROM` のタグ固定とタグ不変ポリシーで完全に決まる。
@@ -170,7 +170,7 @@ Claude Code を remote-control で起動する環境を新たに提供し、今�
     - 中身が実質3つの `RUN` であり、publish という重い仕組みに見合わない。
   - 残る論点: Serena は自動更新されないため、ビルド時期でバージョンがばらつく。
     揃える必要が生じたら `Dockerfile` で `serena-agent==<version>` と指定すれば足りる。
-  - compose のイメージ名は `denv-cc-remote:local`。
+  - compose のイメージ名は `denv-claudecode:local`。
     ローカルビルドであることを示す固定値で、バージョンの意味は持たせない。
   - **後戻り可能**: リモートサーバや多数のマシンで動かす必要が出た時点で publish へ切り替えられる。
 
@@ -192,7 +192,7 @@ Claude Code を remote-control で起動する環境を新たに提供し、今�
     過去のタグを振り直すことはしない（タグ不変ポリシーのため）。
 
 - [x] **3.3 起動インターフェースの設計（devcontainer 非依存）**
-  - `envs/denv-cc-remote/` に `Dockerfile` と `docker-compose.yaml` を作成した。
+  - `envs/denv-claudecode/` に `Dockerfile` と `docker-compose.yaml` を作成した。
     スクリプトは用意せず compose で完結させている。
     このフォルダ一式を配布すれば各利用者が同じ環境を再現できる。
   - `docker-compose.yaml` は `image:` と `build:` の両方を持つ。
@@ -200,7 +200,7 @@ Claude Code を remote-control で起動する環境を新たに提供し、今�
   - **ポート公開は不要**であることが判明した。
     remote-control は claude.ai への外向き接続で成立し、待ち受けポートを持たない。
   - ベースバージョンは `envs/devcontainer/Dockerfile` と
-    `envs/denv-cc-remote/Dockerfile` の2ファイルに素で記載する。
+    `envs/denv-claudecode/Dockerfile` の2ファイルに素で記載する。
     スクリプトによる抽出は行わない（間接化を避けるため）。
     リリース手順（`docs/rebuild.md`）に「両方を揃える」ステップを明記した。
 
@@ -329,11 +329,11 @@ Claude Code を remote-control で起動する環境を新たに提供し、今�
     - コンテナのライフサイクル（常駐か都度起動か）の運用方針。
 
 - [ ] **3.5 既存 devenviron との責務整理**
-  - README に `envs/` 配下の2つを併記した（devcontainer / denv-cc-remote）。
+  - README に `envs/` 配下の2つを併記した（devcontainer / denv-claudecode）。
     どちらも同じ devenviron を土台とすることも明記済み。
   - **未決**: 現行の devcontainer 方式を維持し続けるのか、段階的に新系統へ寄せるのか。
     メンバーが「どちらを使えばよいか」で迷わない状態にするには、
-    推奨する方をどこかで示す必要がある。denv-cc-remote の運用実績が出てから判断する。
+    推奨する方をどこかで示す必要がある。denv-claudecode の運用実績が出てから判断する。
 
 ---
 
@@ -377,9 +377,9 @@ Claude Code を remote-control で起動する環境を新たに提供し、今�
 
 - [ ] **4.7 `setup.sh` をホスト側準備の単一実装にする**
   - `envs/`配下が bind mount するホスト側の実体（`.devcontainer/denv/`）を作っているのは
-    `setup.sh` だけである。しかし `denv-cc-remote` は
+    `setup.sh` だけである。しかし `denv-claudecode` は
     「devcontainer を前提としない別系統」と位置づけているため、
-    **cc-remote だけをセットアップした環境では実体が用意されない。**
+    **denv-claudecode だけをセットアップした環境では実体が用意されない。**
   - bind mount のソースが存在しないと Docker はそれを**ディレクトリとして**作る。
     その結果:
     - `.claude.json` … イメージ側はファイル（claudeのインストーラが生成）のため型が衝突し、
@@ -388,13 +388,13 @@ Claude Code を remote-control で起動する環境を新たに提供し、今�
       設定が読めないという形で後から表面化する。**こちらの方が質が悪い。**
       （以前は `.gitconfig` / `.git-credentials` も同じ状態だったが、`.config/git/` へ移したため解消）
   - x86 で表面化しなかったのは、先に `setup.sh` を実行済みだったという順序の偶然にすぎない。
-    新規の EC2 / Windows / Jetson で cc-remote だけを立てれば同じことが起きる。
+    新規の EC2 / Windows / Jetson で denv-claudecode だけを立てれば同じことが起きる。
   - 対応方針: **`setup.sh` の役割を「ホスト側の状態を用意する」に寄せる。**
-    cc-remote 側に同等のスクリプトを置くと実装が2つになり、今回のようなズレをまた生む。
-    cc-remote の手順は「先に `setup.sh` を実行すること」を前提にする。
+    denv-claudecode 側に同等のスクリプトを置くと実装が2つになり、今回のようなズレをまた生む。
+    denv-claudecode の手順は「先に `setup.sh` を実行すること」を前提にする。
   - 必要な差分:
     - ルートを引数か環境変数で指定できるようにする
-      （`setup.sh`はCWD基準、cc-remoteは`WORKSPACES_ROOT`基準で食い違っている）
+      （`setup.sh`はCWD基準、denv-claudecodeは`WORKSPACES_ROOT`基準で食い違っている）
     - 型の食い違いを検出して停止する（作成せずに知らせる）
     - 作成対象は両系統の和集合とする
       … dir: `.claude` `.ssh` `.aws` `.config` `.config/git` /
@@ -649,7 +649,7 @@ Claude Code を remote-control で起動する環境を新たに提供し、今�
   - 利用環境の定義を `envs/` に集約した。
     - `template/devcontainer.json` / `template/Dockerfile` → `envs/devcontainer/`
       （どちらも devenviron 本体のビルドには不要なため）
-    - `envs/denv-cc-remote/` を新設
+    - `envs/denv-claudecode/` を新設
   - `template/` はベースイメージの定義（`container/`）とホストコマンド（`shell/`）のみになった。
   - `runtimes/README.md` に位置づけを明記した。
     こちらは別プロジェクトへ提供する補助ツールであり、

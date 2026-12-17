@@ -1,4 +1,4 @@
-# denv-cc-remote
+# denv-claudecode
 
 Claude Code を Remote Control 付きで動かすための環境。
 
@@ -79,7 +79,7 @@ devcontainer 側と同じものを共有する。
 
 devenviron の `setup.sh` を実行済みであれば、これらは作成されている。
 **逆に、この環境だけをセットアップした場合は用意されない。**
-新規のマシンで cc-remote だけを立てる場合は必ず実施すること
+新規のマシンで denv-claudecode だけを立てる場合は必ず実施すること
 （構造的な整理は TODO.md の 4.7 で扱う）。
 
 ### 3. 起動定義を確認する
@@ -91,7 +91,7 @@ services:
   denv:
     extends:
       file: compose.base.yaml
-      service: denv-cc-remote
+      service: denv-claudecode
     hostname: denv
 
 volumes:
@@ -231,7 +231,7 @@ mv booth.toml ~/.config/booth/      # どこからでも使えるようにする
 ```toml
 [targets.denv]
 # WORKSPACES_ROOT を展開する仕組みは無いため、絶対パスで書く
-compose_file = "/root/workspaces/.devcontainer/denv-cc-remote/docker-compose.yaml"
+compose_file = "/root/workspaces/.devcontainer/denv-claudecode/docker-compose.yaml"
 service = "denv"
 ```
 
@@ -560,13 +560,13 @@ services:
   myproject:
     extends:
       file: compose.base.yaml
-      service: denv-cc-remote
+      service: denv-claudecode
     hostname: myproject
 
   another:
     extends:
       file: compose.base.yaml
-      service: denv-cc-remote
+      service: denv-claudecode
     hostname: another
 ```
 
@@ -574,7 +574,7 @@ booth 側は `service` に `{name}` と書く。booth 名と同じ名前のサ�
 
 ```toml
 [targets.denv]
-compose_file = "/root/workspaces/.devcontainer/denv-cc-remote/docker-compose.yaml"
+compose_file = "/root/workspaces/.devcontainer/denv-claudecode/docker-compose.yaml"
 service = "{name}"
 ```
 
