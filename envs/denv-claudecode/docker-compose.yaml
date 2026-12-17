@@ -49,7 +49,3 @@ services:
   #     file: compose.base.yaml
   #     service: denv-claudecode
   #   hostname: another
-
-# extends では top-level の volumes は引き継がれないため、ここで宣言する。
-volumes:
-  serena-data:

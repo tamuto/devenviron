@@ -22,8 +22,6 @@ VSCode の devcontainer と同じ土台の上で動く。
 ## 同梱しているもの
 
 - **Claude Code** … ネイティブインストーラで導入。バックグラウンドで自動更新される。
-- **Serena** … セマンティックなコード検索・編集ツールを提供する MCP サーバ。
-  ツール本体のみ同梱している。MCP としての登録はセットアップ手順6で行う。
 - **tmux** … booth がセッションを作る器。ベースイメージに含まれるため追加のビルドは要らない。
 
 ## 前提
@@ -93,9 +91,6 @@ services:
       file: compose.base.yaml
       service: denv-claudecode
     hostname: denv
-
-volumes:
-  serena-data:
 ```
 
 `command` と `working_dir` は書かない。待機はイメージの `CMD`（`sleep infinity`）が
@@ -180,15 +175,7 @@ MCP の登録内容はイメージには含めていない。
 どのプロジェクトのコンテナからでも同じ MCP が使える。
 プロジェクトごとに登録し直す必要はない。
 
-同梱している Serena を登録する場合は以下。
-
-```bash
-docker compose run --rm denv \
-  claude mcp add --scope user serena -- \
-  serena start-mcp-server --context claude-code --project-from-cwd
-```
-
-任意の MCP を追加する場合も同じ要領で登録できる。
+MCP は以下の要領で登録する。
 
 ```bash
 docker compose run --rm denv \
@@ -293,37 +280,6 @@ remote-control は claude.ai への外向き接続で成立する。
 
 詳細は [docs/docker.md](../../docs/docker.md) を参照。
 
-### Serena MCP について
-
-ツール本体のみイメージに同梱している。
-**MCP としての登録は利用者が行う**（セットアップ手順6）。
-
-イメージ側で登録しないのは、ユーザスコープの MCP 登録先が `~/.claude.json` であり、
-このファイルを組織情報の永続化のためホスト側から bind mount しているためである。
-イメージへ焼き込んでも覆い隠されて効かない。
-また登録内容を利用者が自由に決められる方が都合がよい。
-
-接続状態は Claude Code 内で `/mcp` を実行すると確認できる。
-
-```
-serena start-mcp-server --context claude-code --project-from-cwd
-```
-
-`--project-from-cwd` により、起動時のカレントディレクトリが対象プロジェクトになる。
-コンテナの作業ディレクトリは `/workspaces` である。
-
-初回利用時は対象言語の language server を取得するため、起動に時間がかかることがある。
-このため `MCP_TIMEOUT=60000` を設定してある。
-取得したものとプロジェクトのインデックスは名前付きボリューム `serena-data`
-（`/root/.serena`）に保存されるため、次回以降は速くなる。
-
-登録内容を確認したい場合は以下。
-
-```bash
-docker compose exec denv claude mcp list
-docker compose exec denv claude mcp get serena
-```
-
 ### モバイルでの表示名
 
 表示名には2種類ある。混同しやすいので整理しておく。
@@ -348,10 +304,6 @@ docker compose exec denv claude mcp get serena
 Claude Code のネイティブインストーラは
 バックグラウンドで自動更新するため、バージョンは固定していない。
 「常に最新を導入する」という本プロジェクトの方針とも一致する。
-
-Serena は自動更新されないため、ビルドした時期によってバージョンが変わる。
-利用者間で揃える必要が生じた場合は、`Dockerfile` で
-`serena-agent==<version>` のように指定すればよい。
 
 このためこのイメージにビルドマニフェストは用意していない。
 記録が必要な構成はベースイメージ側が `/etc/devenviron/manifest.txt` に持つ。
@@ -401,8 +353,7 @@ npm が設定を読めないという形で後から表面化する。
 ### ビルド中に `Temporary failure in name resolution`
 
 ```
-error: Failed to fetch: `https://.../serena-agent/`
-  Caused by: dns error: failed to lookup address information: Temporary failure in name resolution
+curl: (6) Could not resolve host: claude.ai
 ```
 
 ビルド中のコンテナから名前解決ができていない。
@@ -519,7 +470,7 @@ MCP は登録されているが起動に失敗する場合は、
 そのコマンドがコンテナ内で解決できるかを確認する。
 
 ```bash
-docker compose exec denv which serena
+docker compose exec denv which <コマンド>
 ```
 
 `/root/.local` は永続化していないため、

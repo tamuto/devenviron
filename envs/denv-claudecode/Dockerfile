@@ -22,33 +22,16 @@ RUN curl -fsSL https://claude.ai/install.sh | bash
 # 非対話実行でも claude を解決できるようPATHを通す。
 ENV PATH="/root/.local/bin:${PATH}"
 
-# Serena MCP。セマンティックなコード検索・編集ツールを Claude Code へ提供する。
-# uv はベースイメージに含まれているため追加導入は不要。
-# uv tool install の実行ファイルは /root/.local/bin へ置かれるので、
-# 上の PATH 設定でそのまま解決できる。
-#
-# serena init は設定の初期化。ビルド時に済ませておくことで、
-# 実行時に初期化が走らないようにする。
-# pythonは3.13を指定する。ベースイメージのpython(3.15)では、依存する
-# tiktoken などにビルド済みのwheelが無く、ソースからのビルド(Rustが要る)で失敗するため。
-# 指定したバージョンはuvが自前で取得するため、ベースイメージ側の構成には依存しない。
-RUN uv tool install --python 3.13 serena-agent \
-&&  serena init < /dev/null
-
-# MCP サーバの登録はイメージ側では行わない。
+# MCP サーバはイメージに同梱せず、登録もイメージ側では行わない。
 # ユーザスコープの登録先は ~/.claude.json であり、
 # このファイルは組織情報の永続化のためホスト側から bind mount している。
 # イメージに焼いた登録は覆い隠されてしまううえ、
 # 登録内容を利用者が自由に決められた方が都合がよい。
 # 登録はログインと同じく初回のみの手作業とする(README.md を参照)。
 #
-# ここで導入するのはツール本体だけである。
-# コンテナ内で uv tool install や npm install -g を実行しても
+# MCP のツールをコンテナ内で uv tool install や npm install -g で入れても
 # /root/.local は永続化していないため、作り直すと消える点に注意。
-
-# 初回利用時に対象言語の language server を取得するため、
-# MCP の起動が既定のタイムアウトに収まらないことがある。
-ENV MCP_TIMEOUT=60000
+# 常設したいものはこの Dockerfile に追加する。
 
 WORKDIR /workspaces
 

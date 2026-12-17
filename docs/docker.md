@@ -18,7 +18,7 @@ devenvironのコンテナ内で`docker`コマンドが使える。
 `envs/`配下の各環境とも設定済みで、追加の作業は不要。
 
 - devcontainer … `devcontainer.json`の`mounts`
-- denv-claudecode / denv-codex … `compose.base.yaml`の`volumes`
+- denv-claudecode … `compose.base.yaml`の`volumes`
 
 動作確認は以下で行う。
 
