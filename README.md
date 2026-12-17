@@ -40,9 +40,6 @@ curl -H 'Accept: application/vnd.github.raw' https://api.github.com/repos/tamuto
 | --- | --- | --- |
 | [`envs/devcontainer/`](./envs/devcontainer/) | VSCodeのdevcontainerで利用する（従来からの方式） | VSCodeの`Reopen in Container` |
 | [`envs/denv-claudecode/`](./envs/denv-claudecode/) | Claude CodeをRemote Control付きで動かす。devcontainerを前提とせずdocker composeで起動し、セッションは[booth](./tools/booth/)が作る | `docker compose up -d` → `booth open <名前>`（[手順](./envs/denv-claudecode/README.md)） |
-| [`envs/denv-codex/`](./envs/denv-codex/) | Codex CLIを動かす。docker composeで起動し、Codexは`docker compose exec`か[booth](./tools/booth/)で起こす | `docker compose up -d` → `docker compose exec codex codex`（[手順](./envs/denv-codex/README.md)） |
-| [`envs/denv-rust/`](./envs/denv-rust/) | Rust開発用のdevcontainer（サンプル）。ビルド時点の最新のstableを導入する | VSCodeの`Reopen in Container`（[手順](./envs/denv-rust/README.md)） |
-| [`envs/denv-go/`](./envs/denv-go/) | Go開発用のdevcontainer（サンプル）。ビルド時点の最新のstableを導入する | VSCodeの`Reopen in Container`（[手順](./envs/denv-go/README.md)） |
 
 レジストリへ公開しているのはベースイメージの`tamuto/devenviron`だけで、
 `envs/`配下の各環境は利用者の手元でビルドする。
@@ -210,7 +207,7 @@ tmuxはベースイメージに含まれているため、コンテナ側の追�
 | [`template/shell/`](./template/shell/) | ホスト側へ配置する独自コマンド |
 | [`scripts/`](./scripts/) | ベースイメージのビルドスクリプト |
 | [`manifests/`](./manifests/) | ビルド時点の構成の記録 |
-| [`runtimes/`](./runtimes/) | 軽量ランタイムイメージ。CI/CDへ提供するための補助的なツール群で、サポート対象の成果物ではない |
+| [`runtimes/`](./runtimes/) | 軽量ランタイムイメージ。CI/CDのランタイムや、`COPY --from`で言語のツールチェーン（Go / Rust）を取り込む元として使う補助的なツール群で、サポート対象の成果物ではない |
 | [`docs/`](./docs/) | 各種ドキュメント |
 | `setup.sh` | ホスト側のセットアップ |
 | `deploy.sh` | ベースイメージの公開 |

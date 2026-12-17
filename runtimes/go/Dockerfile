@@ -1,19 +1,23 @@
-# Go 開発用の派生イメージ(サンプル)。
+# Go のランタイムイメージ。
 #
-# ベースイメージには Go を入れていない。使わない環境までイメージが
-# 大きくなるのを避けるためで、必要な人だけがこの派生イメージを使う。
-# レイヤーはベースと共有されるため、増えるのは Go の分だけである。
+# 用途は2つ。
+#   - CI/CD で Go をビルド・テストするランタイムとして使う
+#   - 他の Dockerfile から COPY --from で Go を取り込む元として使う
+#       COPY --from=tamuto/go:<tag> /usr/local/go /usr/local/go
+#     (取り込む側でも PATH に /usr/local/go/bin を通すこと。README.md を参照)
 #
-# ベースイメージのバージョンは scripts/bump_envs.sh が他の envs と揃えて更新する。
-FROM tamuto/devenviron:2026.12.3
+# Go は /usr/local/go だけで完結する(公式の配布物を展開しただけ)ため、
+# ディレクトリ1つのコピーで取り込める。
+FROM debian:bookworm-slim
 
-ENV GOPATH=/root/go \
-    PATH="/usr/local/go/bin:/root/go/bin:${PATH}"
+# git は go のモジュール取得で使う。curl / jq は導入時の取得と最新版の判定に使う。
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates curl jq git \
+&&  rm -rf /var/lib/apt/lists/*
 
 # ビルド時点の最新の stable を導入する。
 # go.dev/dl の JSON は新しい順に並んでおり、stable の先頭が最新版である。
 # 同じ JSON に載っている sha256 で照合する。
-#
 # GOOS/GOARCH の名前は dpkg のアーキテクチャ名(amd64 / arm64)と一致する。
 RUN set -e; \
     arch="$(dpkg --print-architecture)"; \
@@ -28,13 +32,10 @@ RUN set -e; \
     echo "${sha}  /tmp/go.tar.gz" | sha256sum -c -; \
     tar -C /usr/local -xzf /tmp/go.tar.gz; \
     rm /tmp/go.tar.gz; \
-    go version
+    /usr/local/go/bin/go version
 
-# エディタ連携に使う gopls と、デバッガの delve。
-# VSCode の Go 拡張は無ければ自分で入れようとするが、
-# イメージ側で持っておけば起動のたびに導入されることがない。
-RUN go install golang.org/x/tools/gopls@latest \
-&&  go install github.com/go-delve/delve/cmd/dlv@latest \
-&&  go clean -cache -modcache
+ENV GOPATH=/root/go \
+    PATH="/usr/local/go/bin:/root/go/bin:${PATH}"
 
 WORKDIR /workspaces
+CMD ["/bin/bash"]

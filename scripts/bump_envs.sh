@@ -2,7 +2,7 @@
 # envs/配下のFROMを指定したバージョンへ揃える。
 #
 # 「配布するバージョン」を持つのは envs/ 配下の各 Dockerfile だけである。
-# 食い違うと、VSCode・Claude Code・Codex・言語別の各環境で
+# 食い違うと、VSCode・Claude Code の各環境で
 # 環境が変わってしまうため、必ず同時に更新する。
 #
 # deploy.sh がpush成功後に自動で呼ぶ。単独でも実行できる。
@@ -24,7 +24,7 @@ if [ "$tag" = "latest" ]; then
     exit 1
 fi
 
-files="envs/devcontainer/Dockerfile envs/denv-claudecode/Dockerfile envs/denv-codex/Dockerfile envs/denv-rust/Dockerfile envs/denv-go/Dockerfile"
+files="envs/devcontainer/Dockerfile envs/denv-claudecode/Dockerfile"
 
 changed=0
 for f in $files; do
