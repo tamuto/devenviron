@@ -67,8 +67,14 @@ services:
       # **devcontainer.json の mounts と同じ一覧に揃えること。**
       # どちらから作業しても同じ環境になることを担保している以上、
       # 参照する設定が環境によって変わるのは筋が通らない。
+      #
+      # ただし AWS の認証情報だけは例外とし、AI エージェント用の .aws-agent を使う。
+      # 人が使う .aws(devcontainer)とは分け、エージェントに渡す権限を
+      # 別のプロファイル・別のロールとして管理できるようにするため。
+      # サービスごとに変えたい場合は、docker-compose.yaml 側で
+      # 同じマウント先 (/root/.aws) を指定すれば、この行が置き換わる。
       - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.ssh:/root/.ssh
-      - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.aws:/root/.aws
+      - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.aws-agent:/root/.aws
       - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.npmrc:/root/.npmrc
       # uv / poetry / git などの設定が入る。イメージ側に /root/.config は無いため、
       # このマウントで隠れるものはない。

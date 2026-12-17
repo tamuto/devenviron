@@ -53,9 +53,14 @@ ssh鍵やAWSの認証情報など、各環境で共有するものはホスト�
 
 | 種別 | 対象 |
 | --- | --- |
-| ディレクトリ | `.ssh` / `.aws` / `.config` |
+| ディレクトリ | `.ssh` / `.aws` / `.aws-agent` / `.config` |
 | ファイル | `.npmrc` |
 | Claude Code用 | `.claude` / `.claude.json`（denv-claudecodeのみ） |
+
+**AWSの認証情報は、人用とAIエージェント用で分けている。**
+devcontainer（人が使う）は`.aws`を、denv-claudecode（Claude Codeが使う）は`.aws-agent`を
+それぞれ`/root/.aws`へマウントする。エージェントには、必要な権限だけを持つ
+別のプロファイル・ロールを渡すこと。
 
 **bind mountする共通設定は各環境で同じ実体を共有する。**
 マウントの一覧は`envs/devcontainer/devcontainer.json`と

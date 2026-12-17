@@ -397,8 +397,8 @@ Claude Code を remote-control で起動する環境を新たに提供し、今�
       （`setup.sh`はCWD基準、denv-claudecodeは`WORKSPACES_ROOT`基準で食い違っている）
     - 型の食い違いを検出して停止する（作成せずに知らせる）
     - 作成対象は両系統の和集合とする
-      … dir: `.claude` `.ssh` `.aws` `.config` `.config/git` /
-      file: `.claude.json` `.npmrc` `.aws/config` `.aws/credentials` `.config/git/config` `.config/git/credentials`
+      … dir: `.claude` `.ssh` `.aws` `.aws-agent` `.config` `.config/git` /
+      file: `.claude.json` `.npmrc` `.aws/config` `.aws/credentials` `.aws-agent/config` `.aws-agent/credentials` `.config/git/config` `.config/git/credentials`
   - **着手順は 8.1 の後がよい。** 起動定義を compose へ一本化すると
     `setup.sh` の devcontainer 取得部分が薄くなるため、先に分割すると手戻りになる。
   - 4.1（冪等化）4.5（パーミッション）と同じファイルを触るため、まとめて対応する。

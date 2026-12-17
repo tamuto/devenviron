@@ -4,11 +4,15 @@ set -eu
 mkdir -p .devcontainer/denv
 mkdir -p .devcontainer/denv/.ssh
 mkdir -p .devcontainer/denv/.aws
+# AIエージェント(denv-claudecode)用のAWS認証情報。人用の .aws とは分けて管理する。
+mkdir -p .devcontainer/denv/.aws-agent
 mkdir -p .devcontainer/denv/.config/git
 mkdir -p .devcontainer/denv/.claude
 
 touch .devcontainer/denv/.aws/config
 touch .devcontainer/denv/.aws/credentials
+touch .devcontainer/denv/.aws-agent/config
+touch .devcontainer/denv/.aws-agent/credentials
 # gitの設定と認証情報は ~/.gitconfig / ~/.git-credentials ではなく
 # ~/.config/git/ 配下(XDG)に置く。ファイル単位でbind mountすると、
 # git の書き換え(lockファイルからのrename)が EBUSY で失敗するため。

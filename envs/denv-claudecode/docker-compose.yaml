@@ -35,6 +35,10 @@ services:
     # 指定しないと Docker が既定でコンテナ ID を hostname にするため、
     # 16進の羅列が表示されて判別できない。
     hostname: denv
+    # AWS の認証情報をこのサービスだけ別にしたい場合は、
+    # 同じマウント先 (/root/.aws) を指定する。compose.base.yaml の指定が置き換わる。
+    # volumes:
+    #   - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.aws-myproject:/root/.aws
 
   # --- デバイス名をプロジェクトごとに分けたい場合 ---
   #
