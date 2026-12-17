@@ -40,8 +40,8 @@ MCPやskillsを永続化するために`/root/.codex`全体をbind mountする�
 export WORKSPACES_ROOT=/root/workspaces
 denv=$WORKSPACES_ROOT/.devcontainer/denv
 
-mkdir -p $denv/.ssh $denv/.aws $denv/.config
-touch $denv/.gitconfig $denv/.git-credentials $denv/.npmrc
+mkdir -p $denv/.ssh $denv/.aws $denv/.config/git
+touch $denv/.config/git/config $denv/.config/git/credentials $denv/.npmrc
 ```
 
 devenvironの`setup.sh`を実行済みなら、これらは作成済みになる。

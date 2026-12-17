@@ -4,13 +4,17 @@ set -eu
 mkdir -p .devcontainer/denv
 mkdir -p .devcontainer/denv/.ssh
 mkdir -p .devcontainer/denv/.aws
-mkdir -p .devcontainer/denv/.config
+mkdir -p .devcontainer/denv/.config/git
 mkdir -p .devcontainer/denv/.claude
 
 touch .devcontainer/denv/.aws/config
 touch .devcontainer/denv/.aws/credentials
-touch .devcontainer/denv/.gitconfig
-touch .devcontainer/denv/.git-credentials
+# gitの設定と認証情報は ~/.gitconfig / ~/.git-credentials ではなく
+# ~/.config/git/ 配下(XDG)に置く。ファイル単位でbind mountすると、
+# git の書き換え(lockファイルからのrename)が EBUSY で失敗するため。
+# 書き込み先として選ばれるよう、空でも実体を作っておく必要がある。
+touch .devcontainer/denv/.config/git/config
+touch .devcontainer/denv/.config/git/credentials
 touch .devcontainer/denv/.npmrc
 # 空ファイルはJSONとして不正なため、中身のない場合のみ {} で初期化する
 [ -s .devcontainer/denv/.claude.json ] || echo '{}' > .devcontainer/denv/.claude.json

@@ -366,7 +366,7 @@ Claude Code を remote-control で起動する環境を新たに提供し、今�
   - `curl -fsSL` を使い、`set -euo pipefail` を有効にする。
 
 - [ ] **4.5 認証情報のパーミッションを設定する**
-  - `setup.sh` が作る `.devcontainer/denv/.ssh` および `.aws/credentials`、`.git-credentials` に対し、
+  - `setup.sh` が作る `.devcontainer/denv/.ssh` および `.aws/credentials`、`.config/git/credentials` に対し、
     `chmod 700` / `chmod 600` を明示的に適用する。
   - SSH は権限が緩いと警告やエラーで弾かれるため、実利もある。
 
@@ -384,8 +384,9 @@ Claude Code を remote-control で起動する環境を新たに提供し、今�
     その結果:
     - `.claude.json` … イメージ側はファイル（claudeのインストーラが生成）のため型が衝突し、
       `not a directory` で**起動できなくなる**。2026-08 に Jetson で実際に発生した。
-    - `.gitconfig` / `.git-credentials` … イメージ側に実体が無いためマウントは通ってしまい、
-      git が認証情報を読めないという形で後から表面化する。**こちらの方が質が悪い。**
+    - `.npmrc` … イメージ側に実体が無いためマウントは通ってしまい、
+      設定が読めないという形で後から表面化する。**こちらの方が質が悪い。**
+      （以前は `.gitconfig` / `.git-credentials` も同じ状態だったが、`.config/git/` へ移したため解消）
   - x86 で表面化しなかったのは、先に `setup.sh` を実行済みだったという順序の偶然にすぎない。
     新規の EC2 / Windows / Jetson で cc-remote だけを立てれば同じことが起きる。
   - 対応方針: **`setup.sh` の役割を「ホスト側の状態を用意する」に寄せる。**
@@ -396,8 +397,8 @@ Claude Code を remote-control で起動する環境を新たに提供し、今�
       （`setup.sh`はCWD基準、cc-remoteは`WORKSPACES_ROOT`基準で食い違っている）
     - 型の食い違いを検出して停止する（作成せずに知らせる）
     - 作成対象は両系統の和集合とする
-      … dir: `.claude` `.ssh` `.aws` `.config` /
-      file: `.claude.json` `.gitconfig` `.git-credentials` `.npmrc` `.aws/config` `.aws/credentials`
+      … dir: `.claude` `.ssh` `.aws` `.config` `.config/git` /
+      file: `.claude.json` `.npmrc` `.aws/config` `.aws/credentials` `.config/git/config` `.config/git/credentials`
   - **着手順は 8.1 の後がよい。** 起動定義を compose へ一本化すると
     `setup.sh` の devcontainer 取得部分が薄くなるため、先に分割すると手戻りになる。
   - 4.1（冪等化）4.5（パーミッション）と同じファイルを触るため、まとめて対応する。

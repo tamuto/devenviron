@@ -8,8 +8,6 @@
 	"mounts": [
 		"source=${localWorkspaceFolder}/.devcontainer/denv/.ssh,target=/root/.ssh,type=bind,consistency=cached",
 		"source=${localWorkspaceFolder}/.devcontainer/denv/.aws,target=/root/.aws,type=bind,consistency=cached",
-		"source=${localWorkspaceFolder}/.devcontainer/denv/.gitconfig,target=/root/.gitconfig,type=bind,consistency=cached",
-		"source=${localWorkspaceFolder}/.devcontainer/denv/.git-credentials,target=/root/.git-credentials,type=bind,consistency=cached",
 		"source=${localWorkspaceFolder}/.devcontainer/denv/.npmrc,target=/root/.npmrc,type=bind,consistency=cached",
 		"source=${localWorkspaceFolder}/.devcontainer/denv/.config,target=/root/.config,type=bind,consistency=cached",
 		// コンテナ内からdockerコマンドを使うためのホストのソケット。
