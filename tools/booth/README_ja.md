@@ -83,14 +83,14 @@ continue = true
 
 # 1つのコンテナに全 booth を同居させる構成。
 [targets.denv]
-compose_file = "/workspaces/.devcontainer/denv-claudecode/docker-compose.yaml"
+compose_file = "/workspaces/.devcontainer/denv-claudecode"
 service = "denv"
 # project = "denv-claudecode"   # 指定すると docker compose -p に渡る
 
 # プロジェクトごとにコンテナを分けている構成なら、service に {name} を書く。
 # booth 名と同じ名前のサービスへ exec する。
 # [targets.perproject]
-# compose_file = "/workspaces/.devcontainer/denv-claudecode/docker-compose.yaml"
+# compose_file = "/workspaces/.devcontainer/denv-claudecode"
 # service = "{name}"
 
 # 上書きしたい booth だけ書けばよい。書かなくても open できる。
@@ -104,6 +104,11 @@ continue = false
 `booth ls` は起動中のサービスを compose に列挙させて順に問い合わせます（tmux が無いサービスは
 自動的に読み飛ばされます）。サービス名が固定なら、1つのコンテナの中に全 booth が並びます。
 
+`compose_file` には compose ファイルそのものか、それを置いたフォルダを書きます。フォルダなら
+`docker compose --project-directory` として渡すので、そのフォルダで docker compose を手で叩いたときと
+同じ規則でファイルが選ばれます（`compose.yaml` / `compose.yml` / `docker-compose.yaml` /
+`docker-compose.yml`、あれば `compose.override.yaml` も）。ファイルなら `-f` として渡し、そのファイルだけを
+読みます。存在しないパスは「セッション無し」ではなくエラーとして報告します。
 `compose_file` は相対パスでもよく、その場合は `booth.toml` のあるディレクトリからの相対として解決されます。
 `command` は文字列（空白で分割）でも文字列配列でも書けます。tmux 側で1つのシェルコマンドに
 連結されるため、引用符を含む複雑なコマンドはラッパースクリプトにしてください。

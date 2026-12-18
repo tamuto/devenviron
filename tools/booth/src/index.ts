@@ -17,7 +17,7 @@ import {
   type Booth,
   type Target,
 } from './config.js';
-import { DockerError, execInteractive, listRunningServices } from './docker.js';
+import { DockerError, composeCommand, execInteractive, listRunningServices } from './docker.js';
 import {
   EXIT,
   canContinue,
@@ -506,7 +506,9 @@ program
       for (const target of cfg.targets.values()) {
         const mark = target.name === cfg.defaultTarget ? chalk.green(' (default)') : '';
         console.log(`${chalk.bold(target.name)}${mark}`);
-        console.log(`  ${chalk.dim('compose')} ${target.composeFile}`);
+        console.log(
+          `  ${chalk.dim('compose')} ${target.composeFile}${target.composeIsDir ? chalk.dim(' (directory)') : ''}`
+        );
         console.log(`  ${chalk.dim('service')} ${target.service}`);
       }
     });
@@ -600,7 +602,7 @@ function nextSteps(booth: Booth, state: BoothState): NextStep[] {
       if (state.blockedOn === 'login') {
         return [
           {
-            command: `docker compose -f ${booth.target.composeFile} run --rm ${booth.target.service} claude`,
+            command: `${composeCommand(booth.target)} run --rm ${booth.target.service} claude`,
             why: 'log in once, interactively, then open the booth again',
           },
         ];

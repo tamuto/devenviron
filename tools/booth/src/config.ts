@@ -10,7 +10,14 @@ import { parse as parseToml } from 'smol-toml';
  */
 export interface Target {
   name: string;
+  /**
+   * compose_file に書かれた場所 (絶対パス化済み)。ファイルなら -f で渡す。
+   * フォルダなら --project-directory で渡し、どのファイルを読むかは docker compose に任せる
+   * (compose.yaml / compose.yml / docker-compose.yaml / docker-compose.yml と override)。
+   */
   composeFile: string;
+  /** composeFile がフォルダを指しているか。 */
+  composeIsDir: boolean;
   /** {name} 展開後のサービス名。 */
   service: string;
   /** 設定に書かれたままのサービス名。{name} を含みうる。 */
@@ -126,9 +133,11 @@ export function loadConfig(explicit?: string): Config {
     const t = asTable(value, `[targets.${name}]`);
     const composeFile = requireString(t.compose_file, `[targets.${name}].compose_file`);
     const service = requireString(t.service, `[targets.${name}].service`);
+    const composePath = path.resolve(path.dirname(configPath), composeFile);
     targets.set(name, {
       name,
-      composeFile: path.resolve(path.dirname(configPath), composeFile),
+      composeFile: composePath,
+      composeIsDir: isDirectory(composePath),
       service,
       serviceTemplate: service,
       project: optionalString(t.project, `[targets.${name}].project`),
@@ -258,6 +267,15 @@ export function validateName(name: string): void {
     throw new ConfigError(
       `Invalid booth name '${name}'. Use letters, digits, dot, underscore and hyphen only.`
     );
+  }
+}
+
+function isDirectory(p: string): boolean {
+  try {
+    return fs.statSync(p).isDirectory();
+  } catch {
+    // 無ければファイル扱いにしておく。存在しないことは composeArgs() が実行時に報告する。
+    return false;
   }
 }
 

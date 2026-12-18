@@ -1,4 +1,5 @@
 import { spawnSync } from 'child_process';
+import fs from 'fs';
 import type { Target } from './config.js';
 
 export class DockerError extends Error {}
@@ -10,9 +11,23 @@ export interface RunResult {
 }
 
 function composeArgs(target: Target): string[] {
-  const args = ['compose', '-f', target.composeFile];
+  // 無いパスを渡すと docker compose は失敗するが、呼び出し側によっては
+  // 「セッション無し」と区別が付かず黙って通ってしまう。ここで止める。
+  if (!fs.existsSync(target.composeFile)) {
+    throw new DockerError(
+      `compose_file of target '${target.name}' does not exist: ${target.composeFile}`
+    );
+  }
+  const args = target.composeIsDir
+    ? ['compose', '--project-directory', target.composeFile]
+    : ['compose', '-f', target.composeFile];
   if (target.project) args.push('-p', target.project);
   return args;
+}
+
+/** 人に見せる docker compose の書き出し。次の手順のヒントにそのまま貼れる形にする。 */
+export function composeCommand(target: Target): string {
+  return ['docker', ...composeArgs(target)].join(' ');
 }
 
 /**
@@ -37,7 +52,7 @@ export function runExec(target: Target, command: string[]): RunResult {
   if (result.status !== 0 && /is not running/.test(stderr)) {
     throw new DockerError(
       `Service '${target.service}' is not running.\n` +
-        `  Start it with: docker compose -f ${target.composeFile} up -d ${target.service}`
+        `  Start it with: ${composeCommand(target)} up -d ${target.service}`
     );
   }
 

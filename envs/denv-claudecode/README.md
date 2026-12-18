@@ -12,7 +12,7 @@ VSCode の devcontainer と同じ土台の上で動く。
 ベースイメージのバージョンは `envs/devcontainer/Dockerfile` と一致させている。
 
 **devcontainer は前提としない。** セットアップ手順も devenviron 本体とは別系統となる。
-このフォルダ一式（`Dockerfile` と `docker-compose.yaml`）を配布すれば、
+このフォルダ一式（`Dockerfile` と `compose.yaml`）を配布すれば、
 各利用者が同じ環境を再現できる。
 
 **このイメージ自体はレジストリへ公開しない。** バージョン番号も持たない。
@@ -80,7 +80,7 @@ devcontainer 側と同じものを共有する。
 `/root/.aws` へマウントする。** エージェントに渡す権限を人とは別のプロファイル・
 ロールとして管理するためである。エージェントに必要な権限だけを持つ認証情報を置くこと。
 
-サービスごとに別の認証情報を使いたい場合は、`docker-compose.yaml` のサービスに
+サービスごとに別の認証情報を使いたい場合は、`compose.yaml` のサービスに
 同じマウント先を指定する。`compose.base.yaml` の指定がその行だけ置き換わる。
 
 ```yaml
@@ -100,7 +100,7 @@ devenviron の `setup.sh` を実行済みであれば、これらは作成され
 
 ### 3. 起動定義を確認する
 
-`docker-compose.yaml` はそのまま使える。**コピーも編集も要らない。**
+`compose.yaml` はそのまま使える。**コピーも編集も要らない。**
 
 ```yaml
 services:
@@ -135,7 +135,7 @@ services:
 | ファイル | 内容 |
 | --- | --- |
 | `compose.base.yaml` | 共通設定（イメージ・マウント・環境変数） |
-| `docker-compose.yaml` | 起動定義。そのまま使える |
+| `compose.yaml` | 起動定義。そのまま使える |
 | `.env` | 各自の環境の値。リポジトリでは管理しない |
 
 デバイス名をプロジェクトごとに分けたい場合だけ、サービスを増やす選択肢がある。
@@ -236,7 +236,7 @@ mv booth.toml ~/.config/booth/      # どこからでも使えるようにする
 ```toml
 [targets.denv]
 # WORKSPACES_ROOT を展開する仕組みは無いため、絶対パスで書く
-compose_file = "/root/workspaces/.devcontainer/denv-claudecode/docker-compose.yaml"
+compose_file = "/root/workspaces/.devcontainer/denv-claudecode"
 service = "denv"
 ```
 
@@ -523,7 +523,7 @@ booth 名がフォルダ名と一対一である限り同じ場所を二重に�
 claude.ai 上の**デバイス名はコンテナの hostname** なので、
 1 つのコンテナに同居させると全セッションで同じ名前になる。
 デバイス名でも見分けたい場合は、プロジェクトごとにサービスを立てる。
-**この場合だけ `docker-compose.yaml` を編集する。**
+**この場合だけ `compose.yaml` を編集する。**
 
 ```yaml
 services:
@@ -544,7 +544,7 @@ booth 側は `service` に `{name}` と書く。booth 名と同じ名前のサ�
 
 ```toml
 [targets.denv]
-compose_file = "/root/workspaces/.devcontainer/denv-claudecode/docker-compose.yaml"
+compose_file = "/root/workspaces/.devcontainer/denv-claudecode"
 service = "{name}"
 ```
 
