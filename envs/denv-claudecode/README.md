@@ -62,7 +62,8 @@ Claude Code の設定と認証情報はホスト側へ保存する。
 ```bash
 denv=$WORKSPACES_ROOT/.devcontainer/denv
 
-mkdir -p $denv/.claude $denv/.ssh $denv/.aws $denv/.config/git
+mkdir -p $denv/.claude $denv/.ssh $denv/.aws-agent $denv/.config/git
+touch $denv/.aws-agent/config $denv/.aws-agent/credentials
 touch $denv/.config/git/config $denv/.config/git/credentials $denv/.npmrc
 [ -s $denv/.claude.json ] || echo '{}' > $denv/.claude.json
 ```
@@ -74,6 +75,23 @@ devcontainer 側と同じものを共有する。
 **両者のマウント一覧は必ず揃えること。**
 どちらから作業しても同じ環境になることを担保している以上、
 参照する設定が環境によって変わるのは筋が通らない。
+
+**AWS の認証情報だけは例外で、人用の `.aws` ではなく AI エージェント用の `.aws-agent` を
+`/root/.aws` へマウントする。** エージェントに渡す権限を人とは別のプロファイル・
+ロールとして管理するためである。エージェントに必要な権限だけを持つ認証情報を置くこと。
+
+サービスごとに別の認証情報を使いたい場合は、`docker-compose.yaml` のサービスに
+同じマウント先を指定する。`compose.base.yaml` の指定がその行だけ置き換わる。
+
+```yaml
+services:
+  denv:
+    extends:
+      file: compose.base.yaml
+      service: denv-claudecode
+    volumes:
+      - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.aws-myproject:/root/.aws
+```
 
 devenviron の `setup.sh` を実行済みであれば、これらは作成されている。
 **逆に、この環境だけをセットアップした場合は用意されない。**
@@ -338,7 +356,8 @@ for f in .claude.json .npmrc; do
   [ -d "$denv/$f" ] && rmdir "$denv/$f" && echo "removed dir: $f"
 done
 
-mkdir -p $denv/.claude $denv/.ssh $denv/.aws $denv/.config/git
+mkdir -p $denv/.claude $denv/.ssh $denv/.aws-agent $denv/.config/git
+touch $denv/.aws-agent/config $denv/.aws-agent/credentials
 touch $denv/.config/git/config $denv/.config/git/credentials $denv/.npmrc
 [ -s $denv/.claude.json ] || echo '{}' > $denv/.claude.json
 ```
