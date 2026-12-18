@@ -82,13 +82,13 @@ continue = true
 
 # One shared container hosting every booth.
 [targets.denv]
-compose_file = "/workspaces/.devcontainer/denv-claudecode/docker-compose.yaml"
+compose_file = "/workspaces/.devcontainer/denv-claudecode"
 service = "denv"
 # project = "denv-claudecode"   # passed as `docker compose -p` when set
 
 # One container per project: `service` expands {name} to the booth name.
 # [targets.perproject]
-# compose_file = "/workspaces/.devcontainer/denv-claudecode/docker-compose.yaml"
+# compose_file = "/workspaces/.devcontainer/denv-claudecode"
 # service = "{name}"
 
 # Only booths that need an override have to be listed.
@@ -102,7 +102,13 @@ Both container layouts work. With `service = "{name}"` each booth gets its own c
 `booth ls` asks compose for the running services and queries each of them (services without
 tmux are skipped). With a fixed service name, every booth is a tmux session in one container.
 
-`compose_file` may be relative; it is resolved against the directory of `booth.toml`.
+`compose_file` may point to a compose file or to the folder holding it. With a folder, booth
+passes it as `docker compose --project-directory`, so compose picks the file the same way it
+does when you run it there yourself (`compose.yaml`, `compose.yml`, `docker-compose.yaml` or
+`docker-compose.yml`, plus `compose.override.yaml` if present). With a file, booth passes it
+as `-f` and only that file is read. A path that does not exist is reported as an error rather
+than as "no sessions". `compose_file` may be relative; it is resolved against the directory of
+`booth.toml`.
 `command` accepts a string (split on whitespace) or an array of strings. tmux joins the
 arguments back into one shell command, so avoid embedded quoting and write a wrapper
 script if you need it.
