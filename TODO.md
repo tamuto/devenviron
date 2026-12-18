@@ -552,11 +552,10 @@ Claude Code を remote-control で起動する環境を新たに提供し、今�
   - コンテナ起動の実体（マウント定義・runArgs 相当）を `docker compose` あるいは
     起動スクリプトに寄せ、`devcontainer.json` はそれを呼ぶ薄い層にする。
   - VSCode / remote-control / 素の CLI のいずれからも同じ環境が立ち上がる状態を目指す。
-  - `etc/runtimes/README.md` に書かれている `docker run` の長大なマウント列は、
-    まさにこの共通化で解消できる部分。
 
 - [ ] **8.2 マウント定義の単一情報源化**
-  - 同じマウント一覧が `template/devcontainer.json` と `etc/runtimes/README.md` に重複している。
+  - 同じマウント一覧が `envs/devcontainer/devcontainer.json` と `envs/denv-claudecode/compose.base.yaml` に重複している。
+    （以前は `runtimes/README.md` の `docker run` 例にもあったが、不要になったため削除した）
   - 8.1 の共通化と同時に 1 箇所へ集約する。
 
 - [ ] **8.3 AI ファースト環境としての要件整理**
