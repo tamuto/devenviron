@@ -166,6 +166,10 @@ RUN curl -fsSL https://get.volta.sh | bash \
 # aptで入れたpip(Ubuntu系)はRECORDファイルを持たず、pipから
 # アンインストールできないため通常の更新は失敗する。その場合は
 # --ignore-installed で /usr/local 側へ入れ直し、aptのpipを上書きせずに優先させる。
+#
+# git-remote-codecommit は codecommit:// 形式のURLで AWS CodeCommit を
+# git から直接扱うためのリモートヘルパー。AWSの認証情報(プロファイル)で
+# 認証するため、HTTPS用のGit認証情報やSSH鍵を別途用意しなくてよい。
 RUN set -e; \
     pip_opts() { \
         opts="--no-cache-dir"; \
@@ -184,7 +188,8 @@ RUN set -e; \
     setuptools_scm \
     python-dotenv[cli] \
     taskipy \
-    uv
+    uv \
+    git-remote-codecommit
 
 # session-manager-pluginの配布パスはAWS独自の名前になっているため対応表が要る。
 # AWS CLI側は uname -m (x86_64 / aarch64) がそのまま使える。

@@ -165,6 +165,7 @@ tmuxはベースイメージに含まれているため、コンテナ側の追�
   * amazon-ecr-credential-helper (docker-credential-ecr-login)
   * awscli (with session-manager-plugin)
   * aws_signing_helper (IAM Roles Anywhere)
+  * git-remote-codecommit (`codecommit://` で CodeCommit を利用)
   * twine
   * python-dotenv
   * build-essential / cmake / pkg-config
