@@ -18,7 +18,9 @@ sed -e "s|{{BASEIMG}}|python:3.15-slim-trixie|" template/container/Dockerfile.tm
 
 # certs/ のようなサブディレクトリを含むため -r が要る。
 cp -r template/container/resources/* build/resources/
-docker build \
+# 「常に最新を導入する」方針のため、ベースイメージを取得し直し（--pull）、
+# キャッシュを使わず全レイヤーを作り直す（--no-cache）。
+docker build --pull --no-cache \
     --build-arg DENV_VERSION="$1" \
     --build-arg DENV_REVISION="$DENV_REVISION" \
     --build-arg DENV_CREATED="$DENV_CREATED" \

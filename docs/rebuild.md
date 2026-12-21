@@ -12,8 +12,14 @@ x86系だけをCI化するとビルド経路が二系統に分かれて管理が
 ## ビルドの実行
 
 ```bash
-./scripts/build_py3_13.sh <image-tag>
+./scripts/build_py3_15.sh <image-tag>
 ```
+
+ビルドスクリプトは`docker build`に`--pull --no-cache`を付けている。
+キャッシュが残っていると、`apt-get install`などのレイヤーが前回の内容のまま再利用され、
+新しいタグを発行しても中身が最新にならないためである。毎回全レイヤーを作り直すので時間はかかる。
+
+Jetson向けのスクリプト（`build_allbase_*.sh` / `build_torch_*.sh`）は対象外で、これらのオプションを付けていない。
 
 ## 環境別の設定
 
@@ -114,9 +120,9 @@ docker image inspect tamuto/devenviron:<tag> --format '{{.Architecture}}'
 ### 汎用aarch64（AWS Graviton等）
 
 **Jetson向けのスクリプトは使わない。** ベースイメージが別物であるため。
-`build_py3_12.sh` / `build_py3_13.sh`を、そのままaarch64の実機で実行する。
+`build_py3_12.sh` / `build_py3_15.sh`を、そのままaarch64の実機で実行する。
 
-`python:3.1x-slim-bookworm`はマルチアーキのイメージであり、
+`python:3.1x-slim-*`はマルチアーキのイメージであり、
 `FROM`はビルドするホストのアーキテクチャへ自動で解決される。
 アーキテクチャ依存の取得物もビルド時に解決するため、スクリプトの変更は要らない。
 
@@ -162,7 +168,7 @@ SemVerの`0.42.0`は中身について何も語らないが、
 ### 1. イメージをビルドする
 
 ```bash
-./scripts/build_py3_13.sh 2026.09.0
+./scripts/build_py3_15.sh 2026.09.0
 ```
 
 ### 2. ビルドマニフェストをコミットする
