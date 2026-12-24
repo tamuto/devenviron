@@ -33,7 +33,7 @@ export interface Target {
 /** tmux セッション1つ分の定義。booth 名 = フォルダ名。tmux 側の名前は session。 */
 export interface Booth {
   name: string;
-  /** tmux に渡すセッション名。booth 名から `.` と `:` を落としたもの。 */
+  /** tmux に渡すセッション名。sessionName() が作る。 */
   session: string;
   target: Target;
   /** tmux に渡す argv。{name} / {workdir} は展開済み。--continue はまだ付いていない。 */
@@ -227,7 +227,7 @@ export function resolveBooth(
 
   return {
     name,
-    session: sessionName(name),
+    session: sessionName(config, name, target),
     target: withService(target, name),
     command,
     workdir,
@@ -242,9 +242,58 @@ export function resolveBooth(
  * 対象指定では `.` をペイン、`:` をウィンドウの区切りとして読むため、booth 名を
  * そのまま渡すと「セッションは出来ているのに has-session が can't find pane で
  * 落ちる」という形で食い違う。git worktree を repo.branch で切ると必ず踏む。
+ *
+ * 同じコンテナを複数のターゲットが指していると (claude と agy の同居など)、
+ * 同じフォルダのセッションがぶつかる。2つ目以降のターゲットには `@ターゲット名` を
+ * 付けて分ける。`@` は booth 名に使えないので、フォルダ名とは衝突しない。
  */
-export function sessionName(name: string): string {
+export function sessionName(config: Config, name: string, target: Target): string {
+  const base = tmuxSafe(name);
+  return primaryTarget(config, target).name === target.name ? base : `${base}@${tmuxSafe(target.name)}`;
+}
+
+/** tmux のセッション名から、持ち主のターゲット名と接尾辞を除いた名前を引く。 */
+export function sessionOwner(
+  config: Config,
+  session: string,
+  target: Target
+): { target: string; base: string } {
+  const primary = primaryTarget(config, target).name;
+  const at = session.lastIndexOf('@');
+  if (at > 0) {
+    const suffix = session.slice(at + 1);
+    const owner = cohabitants(config, target).find(
+      (t) => t.name !== primary && tmuxSafe(t.name) === suffix
+    );
+    if (owner) return { target: owner.name, base: session.slice(0, at) };
+  }
+  // 手で作られたセッションなど、心当たりの無い名前もここに来る。
+  return { target: primary, base: session };
+}
+
+export function tmuxSafe(name: string): string {
   return name.replace(TMUX_UNSAFE, '_');
+}
+
+/** 同じコンテナを指すターゲット。自分自身を含み、設定に書かれた順に並ぶ。 */
+function cohabitants(config: Config, target: Target): Target[] {
+  const key = containerKey(target);
+  return [...config.targets.values()].filter((t) => containerKey(t) === key);
+}
+
+/** 同居するターゲットのうち、接尾辞の付かない名前を使うもの。既定のターゲットを優先する。 */
+function primaryTarget(config: Config, target: Target): Target {
+  const group = cohabitants(config, target);
+  return group.find((t) => t.name === config.defaultTarget) ?? group[0] ?? target;
+}
+
+/**
+ * どのコンテナを指しているかの鍵。project を省略すると compose はフォルダ名を
+ * 使うので、フォルダで書いてもその中のファイルで書いても同じ鍵になるようにする。
+ */
+function containerKey(target: Target): string {
+  const dir = target.composeIsDir ? target.composeFile : path.dirname(target.composeFile);
+  return JSON.stringify([target.project ?? null, target.project ? null : dir, target.serviceTemplate]);
 }
 
 /**

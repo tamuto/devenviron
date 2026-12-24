@@ -1,6 +1,6 @@
 # booth の設定サンプル。`booth init` はこのファイルを書き出す。
 #
-# booth 名 = workspaces_root 直下のフォルダ名 = tmux のセッション名。
+# booth 名 = workspaces_root 直下のフォルダ名。tmux のセッション名にもなる。
 # 例) booth open myproject  ->  /workspaces/myproject で myproject というセッションを起こす
 
 [defaults]
@@ -29,6 +29,8 @@ service = "denv"
 # Antigravity CLI (agy) を入れたコンテナ (denv-antigravity)。
 # ターゲットに command を書くと、[defaults].command の代わりに使われる。
 # booth open <名前> -t agy で開く。
+# 上の denv と同じコンテナに agy も入れているなら、compose_file と service を揃えて書く。
+# セッション名が <名前>@agy になり、同じフォルダを claude と同時に開ける。
 # [targets.agy]
 # compose_file = "/workspaces/.devcontainer/denv-antigravity"
 # service = "denv"
