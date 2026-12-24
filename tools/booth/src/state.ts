@@ -1,6 +1,13 @@
+import {
+  agentKind,
+  diagnoseAntigravityPane,
+  hasOwnSettings,
+  parseAntigravityTitle,
+  type Blocked,
+} from './agent.js';
 import type { Booth, Config, Target } from './config.js';
 import { DockerError, runExec } from './docker.js';
-import { hasSession, sleepSync } from './session.js';
+import { capturePane, hasSession, paneTitle, sleepSync } from './session.js';
 
 /**
  * `claude agents --json` の 1 件。
@@ -25,7 +32,7 @@ export interface AgentRecord {
  *   starting … tmux はあるがセッション記録がまだ無い。起動途中か、
  *              ログイン画面・信頼ダイアログで止まっている
  *   ready    … 起動完了。status が付く
- *   unknown  … claude agents --json が使えない (claude 以外を起こしている等)
+ *   unknown  … 状態を問い合わせられない (claude / agy 以外を起こしている等)
  */
 export type Phase = 'absent' | 'starting' | 'ready' | 'unknown';
 
@@ -35,13 +42,13 @@ export interface BoothState {
   waitingFor?: string;
   agent?: AgentRecord;
   /** phase === 'starting' で、止まっている理由が判明した場合。 */
-  blockedOn?: 'login' | 'trust';
+  blockedOn?: Blocked;
   /** phase === 'unknown' の理由。 */
   note?: string;
 }
 
 /** 待ち合わせの結果。 */
-export type Settled = 'idle' | 'waiting' | 'busy' | 'gone' | 'timeout' | 'unknown';
+export type Settled = 'idle' | 'waiting' | 'error' | 'busy' | 'gone' | 'timeout' | 'unknown';
 
 export const EXIT = {
   ok: 0,
@@ -54,6 +61,8 @@ export const EXIT = {
 
 const IDLE = 'idle';
 const WAITING = 'waiting';
+/** agy だけが報告する。ターンは終わっているので、待ち合わせでは決着として扱う。 */
+const ERROR = 'error';
 
 /**
  * コンテナ内の claude にセッション一覧を出させる。
@@ -77,11 +86,13 @@ export function listAgents(target: Target): AgentRecord[] | undefined {
 export function inspectBooth(booth: Booth): BoothState {
   if (!hasSession(booth.target, booth.session)) return { phase: 'absent' };
 
-  // 状態を報告できるのは claude を起こしている booth だけ。それ以外を
+  // 状態を報告できるのは claude か agy を起こしている booth だけ。それ以外を
   // セッション一覧に照らすと「まだ起動していない claude」と区別が付かず、
   // 未ログインなどと誤診してしまう。
-  if (!runsClaude(booth)) {
-    return { phase: 'unknown', note: `command is not claude (${booth.command[0]})` };
+  const kind = agentKind(booth.command);
+  if (kind === 'antigravity') return inspectAntigravity(booth);
+  if (kind === undefined) {
+    return { phase: 'unknown', note: `command is neither claude nor agy (${booth.command[0]})` };
   }
 
   const agents = listAgents(booth.target);
@@ -95,9 +106,23 @@ export function inspectBooth(booth: Booth): BoothState {
   return { phase: 'ready', status: agent.status, waitingFor: agent.waitingFor, agent };
 }
 
-function runsClaude(booth: Booth): boolean {
-  const executable = booth.command[0] ?? '';
-  return executable === 'claude' || executable.endsWith('/claude');
+function inspectAntigravity(booth: Booth): BoothState {
+  const state = parseAntigravityTitle(paneTitle(booth.target, booth.session));
+  if (state?.ready) return { phase: 'ready', status: state.status, waitingFor: state.waitingFor };
+  if (!state && hasOwnSettings(booth.command)) {
+    return { phase: 'unknown', note: 'command passes its own --settings, so booth cannot track agy' };
+  }
+  return { phase: 'starting', blockedOn: diagnoseAntigravity(booth) };
+}
+
+function diagnoseAntigravity(booth: Booth): Blocked | undefined {
+  try {
+    return diagnoseAntigravityPane(capturePane(booth.target, booth.session, 0));
+  } catch (error) {
+    // 調べている間にセッションが消えることがある。理由が付かないだけで済ませる。
+    if (error instanceof DockerError) return undefined;
+    throw error;
+  }
 }
 
 /**
@@ -126,6 +151,8 @@ export function diagnoseBlocked(booth: Booth): 'login' | 'trust' | undefined {
  * --continue を残す。判定できないときも残す側に倒す。
  */
 export function canContinue(booth: Booth): boolean {
+  // agy --continue は、会話の記録が無ければ新しい会話として始まるだけで終了しない。
+  if (agentKind(booth.command) !== 'claude') return true;
   const config = readClaudeConfig(booth.target);
   if (config === undefined) return true;
   if (config.projects?.[booth.workdir]?.hasTrustDialogAccepted === true) return true;
@@ -217,6 +244,7 @@ export function waitForSettled(booth: Booth, options: WaitOptions): WaitResult {
     }
     if (state.status === WAITING) return { settled: 'waiting', state, reacted };
     if (state.status === IDLE) return { settled: 'idle', state, reacted };
+    if (state.status === ERROR) return { settled: 'error', state, reacted };
     if (Date.now() >= deadline) return { settled: 'timeout', state, reacted };
 
     sleepSync(pollMs);
@@ -282,6 +310,7 @@ export function exitCodeFor(state: BoothState): number {
       return EXIT.ok;
     case 'ready':
       if (state.status === WAITING) return EXIT.waiting;
+      if (state.status === ERROR) return EXIT.error;
       if (state.status === IDLE || state.status === undefined) return EXIT.ok;
       return EXIT.busy;
   }
@@ -295,6 +324,7 @@ export function describe(state: BoothState): string {
       return state.note ? `no status (${state.note})` : 'no status';
     case 'starting':
       if (state.blockedOn === 'login') return 'starting · blocked on login';
+      if (state.blockedOn === 'onboarding') return 'starting · blocked on the first-run setup';
       if (state.blockedOn === 'trust') return 'starting · blocked on the trust dialog';
       return 'starting';
     case 'ready': {

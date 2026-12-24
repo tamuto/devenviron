@@ -1,7 +1,7 @@
 # @infodb/booth
 
 A CLI that opens a **booth** — a tmux session on a docker compose service — and starts an
-interactive command (typically `claude`) inside it.
+interactive command (typically `claude`, or the Antigravity CLI `agy`) inside it.
 
 The command keeps running after `booth open` returns. Later you talk to it with
 `booth send`, read it with `booth logs`, sit in it with `booth attach`, and shut it down
@@ -86,6 +86,12 @@ compose_file = "/workspaces/.devcontainer/denv-claudecode"
 service = "denv"
 # project = "denv-claudecode"   # passed as `docker compose -p` when set
 
+# A container with a different agent. command and continue can be set per target.
+[targets.agy]
+compose_file = "/workspaces/.devcontainer/denv-antigravity"
+service = "denv"
+command = "agy --remote-control"
+
 # One container per project: `service` expands {name} to the booth name.
 # [targets.perproject]
 # compose_file = "/workspaces/.devcontainer/denv-claudecode"
@@ -97,6 +103,18 @@ target = "denv"
 command = "claude --remote-control myproject --add-dir /workspaces/shared"
 continue = false
 ```
+
+### Which command runs
+
+The command is the first one found in `[booths.*]`, `[targets.*]`, `[defaults]`. With the config
+above, `booth open foo` starts `claude` and `booth open foo -t agy` starts `agy`. When `--target`
+puts a booth on a target other than its own, that target's `command` wins over
+`[booths.*].command`, so claude is not started in a container that does not have it.
+
+A booth opened with `-t` needs the same `-t` on `send`, `close` and the rest. Set
+`[booths.<name>].target` to avoid repeating it.
+
+### Container layouts
 
 Both container layouts work. With `service = "{name}"` each booth gets its own container, and
 `booth ls` asks compose for the running services and queries each of them (services without
@@ -117,7 +135,9 @@ script if you need it.
 
 By default `booth open` starts the command with `--continue`, so reopening a booth picks up
 the conversation it had in that workdir instead of starting from nothing — closing a booth
-for the night and opening it again in the morning keeps the thread.
+for the night and opening it again in the morning keeps the thread. `agy` takes the same flag
+and simply starts fresh when there is nothing to continue; the next two paragraphs are about
+`claude`.
 
 The first time a workdir is opened there is nothing to continue, and `claude --continue`
 exits instead of starting. booth notices that the session died on startup and reopens it
@@ -133,7 +153,7 @@ conversation on record (it reports the same line).
 Override it per run with `booth open <name> --no-continue` (or `--continue` when the config
 turns it off), per booth with `[booths.<name>].continue`, or globally with
 `[defaults].continue`. booth never adds the flag twice: if `command` already contains `-c`,
-`--continue`, `-r` or `--resume`, it is left alone. Note that `-c` on the `booth` command
+`--continue`, `-r`, `--resume` or `--conversation`, it is left alone. Note that `-c` on the `booth` command
 itself is `--config`; the resume switch is spelled out as `--continue`.
 
 ## Commands
@@ -163,17 +183,23 @@ The point of booth is not to fire commands into the dark. Every command that wai
 the moment the session needs a human — and says so, with the pane attached — so whoever
 (or whatever) is driving can react.
 
-The state comes from claude itself, via `claude agents --json` inside the container, so it
-is not screen scraping. There are three tiers:
+For `claude`, the state comes from `claude agents --json` inside the container, so it is not
+screen scraping. `agy` has no such command, so booth passes a `title` script through `--settings`
+at launch and reads the state agy reports from the terminal title. That setting lasts for the
+session only: `settings.json` is not changed, though your own `title` script does not run inside a
+booth. If `command` already contains `--settings`, booth leaves it alone and reports `no status`.
+
+There are three tiers:
 
 | State | Meaning | Exit code |
 | --- | --- | --- |
 | `not open` | No tmux session | 13 |
-| `starting` | The session exists but claude has not registered yet — it is booting, or stopped at the login screen or the trust dialog (booth tells you which) | 12 |
+| `starting` | The session exists but is not usable yet — it is booting, or stopped at the login screen, the first-run setup or the trust dialog (booth tells you which) | 12 |
 | `idle` | At the prompt, ready for input | 0 |
 | `busy` | Working on a turn | 10 |
 | `waiting` | Stopped on something a human must answer — a dialog, a permission prompt. `waitingFor` says what | 11 |
-| `no status` | The booth does not run claude, so there is nothing to report | 0 |
+| `error` | `agy` stopped on an error | 1 |
+| `no status` | The booth runs neither `claude` nor `agy`, so there is nothing to report | 0 |
 
 `booth send` waits for the turn to finish and exits 0. If the session stops on a dialog
 instead, it exits 11 and prints the pane. Sending text into an open dialog would go nowhere,

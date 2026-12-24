@@ -40,6 +40,7 @@ curl -H 'Accept: application/vnd.github.raw' https://api.github.com/repos/tamuto
 | --- | --- | --- |
 | [`envs/devcontainer/`](./envs/devcontainer/) | VSCodeのdevcontainerで利用する（従来からの方式） | VSCodeの`Reopen in Container` |
 | [`envs/denv-claudecode/`](./envs/denv-claudecode/) | Claude CodeをRemote Control付きで動かす。devcontainerを前提とせずdocker composeで起動し、セッションは[booth](./tools/booth/)が作る | `docker compose up -d` → `booth open <名前>`（[手順](./envs/denv-claudecode/README.md)） |
+| [`envs/denv-antigravity/`](./envs/denv-antigravity/) | Antigravity CLI（`agy`）を動かす。構成はdenv-claudecodeと同じで、並行して動かせる | `docker compose up -d` → `booth open <名前> -t agy`（[手順](./envs/denv-antigravity/README.md)） |
 
 レジストリへ公開しているのはベースイメージの`tamuto/devenviron`だけで、
 `envs/`配下の各環境は利用者の手元でビルドする。
@@ -56,15 +57,16 @@ ssh鍵やAWSの認証情報など、各環境で共有するものはホスト�
 | ディレクトリ | `.ssh` / `.aws` / `.aws-agent` / `.config` |
 | ファイル | `.npmrc` |
 | Claude Code用 | `.claude` / `.claude.json`（denv-claudecodeのみ） |
+| Antigravity用 | `.gemini`（denv-antigravityのみ） |
 
 **AWSの認証情報は、人用とAIエージェント用で分けている。**
-devcontainer（人が使う）は`.aws`を、denv-claudecode（Claude Codeが使う）は`.aws-agent`を
+devcontainer（人が使う）は`.aws`を、denv-claudecodeとdenv-antigravity（エージェントが使う）は`.aws-agent`を
 それぞれ`/root/.aws`へマウントする。エージェントには、必要な権限だけを持つ
 別のプロファイル・ロールを渡すこと。
 
 **bind mountする共通設定は各環境で同じ実体を共有する。**
 マウントの一覧は`envs/devcontainer/devcontainer.json`と
-`envs/denv-claudecode/compose.base.yaml`に書かれており、揃えて管理する。
+`envs/denv-claudecode/compose.base.yaml`、`envs/denv-antigravity/compose.base.yaml`に書かれており、揃えて管理する。
 
 devcontainerにはClaude Codeを導入しない方針であるため、
 `.claude`と`.claude.json`をマウントするのはdenv-claudecodeだけである。

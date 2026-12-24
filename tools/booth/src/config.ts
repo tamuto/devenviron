@@ -24,6 +24,10 @@ export interface Target {
   serviceTemplate: string;
   /** docker compose -p の値。省略時は compose_file のディレクトリ名が使われる。 */
   project?: string;
+  /** このターゲットで起こすコマンド。コンテナごとに入っているエージェントが違うときに書く。 */
+  command?: string[];
+  /** このターゲットでの会話の引き継ぎの既定。 */
+  continue?: boolean;
 }
 
 /** tmux セッション1つ分の定義。booth 名 = フォルダ名。tmux 側の名前は session。 */
@@ -68,7 +72,7 @@ const DEFAULT_COMMAND = ['claude', '--remote-control', '{name}'];
 const DEFAULT_CONTINUE = true;
 
 /** 既にコマンド側で会話の引き継ぎを指定していれば、booth は重ねて足さない。 */
-const CONTINUE_FLAGS = new Set(['-c', '--continue', '-r', '--resume']);
+const CONTINUE_FLAGS = new Set(['-c', '--continue', '-r', '--resume', '--conversation']);
 
 /** tmux がセッション名に許さない文字。ウィンドウとペインの区切りに使われている。 */
 const TMUX_UNSAFE = /[.:]/g;
@@ -141,6 +145,8 @@ export function loadConfig(explicit?: string): Config {
       service,
       serviceTemplate: service,
       project: optionalString(t.project, `[targets.${name}].project`),
+      command: optionalCommand(t.command, `[targets.${name}].command`),
+      continue: optionalBoolean(t.continue, `[targets.${name}].continue`),
     });
   }
 
@@ -178,6 +184,11 @@ export function loadConfig(explicit?: string): Config {
   };
 }
 
+/** --target を付けなかったときに booth が載るターゲットの名前。 */
+export function homeTargetName(config: Config, name: string): string | undefined {
+  return config.booths.get(name)?.target ?? config.defaultTarget;
+}
+
 /** booth 名（= フォルダ名）を解決する。tmux 側の名前は session に入る。 */
 export function resolveBooth(
   config: Config,
@@ -188,7 +199,8 @@ export function resolveBooth(
   validateName(name);
 
   const spec = config.booths.get(name) ?? {};
-  const targetName = targetOverride ?? spec.target ?? config.defaultTarget;
+  const homeTarget = homeTargetName(config, name);
+  const targetName = targetOverride ?? homeTarget;
   if (!targetName) {
     throw new ConfigError(
       `No target for booth '${name}'. Set [booths.${name}].target, [defaults].target, or pass --target.`
@@ -201,11 +213,17 @@ export function resolveBooth(
   }
 
   const workdir = spec.workdir ?? path.posix.join(config.workspacesRoot, name);
-  const command = (spec.command ?? config.defaultCommand).map((arg) =>
+  // [booths.*].command は本来のターゲットに向けて書かれている。--target で別の
+  // ターゲットへ載せたときは、そのターゲット自身の command を優先する。
+  // そうしないと、claude の無いコンテナで claude を起こそうとしてしまう。
+  const baseCommand =
+    (targetName === homeTarget ? spec.command ?? target.command : target.command ?? spec.command) ??
+    config.defaultCommand;
+  const command = baseCommand.map((arg) =>
     arg.replaceAll('{name}', name).replaceAll('{workdir}', workdir)
   );
 
-  const continueSession = continueOverride ?? spec.continue ?? config.defaultContinue;
+  const continueSession = continueOverride ?? spec.continue ?? target.continue ?? config.defaultContinue;
 
   return {
     name,

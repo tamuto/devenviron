@@ -4,10 +4,12 @@ set -eu
 mkdir -p .devcontainer/denv
 mkdir -p .devcontainer/denv/.ssh
 mkdir -p .devcontainer/denv/.aws
-# AIエージェント(denv-claudecode)用のAWS認証情報。人用の .aws とは分けて管理する。
+# AIエージェント(denv-claudecode / denv-antigravity)用のAWS認証情報。人用の .aws とは分けて管理する。
 mkdir -p .devcontainer/denv/.aws-agent
 mkdir -p .devcontainer/denv/.config/git
 mkdir -p .devcontainer/denv/.claude
+# Antigravity CLI(denv-antigravity)の認証情報・設定・会話履歴
+mkdir -p .devcontainer/denv/.gemini
 
 touch .devcontainer/denv/.aws/config
 touch .devcontainer/denv/.aws/credentials
