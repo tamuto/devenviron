@@ -14,7 +14,8 @@ import {
   launchCommand,
   loadConfig,
   resolveBooth,
-  sessionName,
+  sessionOwner,
+  tmuxSafe,
   withServiceName,
   type Booth,
   type Target,
@@ -48,7 +49,7 @@ import {
   type SessionInfo,
 } from './session.js';
 
-const VERSION = '0.9.0';
+const VERSION = '0.10.0';
 
 /** 起動を見届ける時間。使える状態になれば待たずに抜けるので、実際にはここまで掛からない。 */
 const STARTUP_GRACE_MS = 8000;
@@ -87,7 +88,7 @@ program
 program
   .command('open')
   .description('Create a tmux session and start the booth command in it')
-  .argument('<name>', 'Booth name (folder under workspaces_root, used as the session name)')
+  .argument('<name>', 'Booth name (folder under workspaces_root)')
   .option('-t, --target <target>', 'Target to open the booth on')
   .option('--restart', 'Kill an existing session with the same name first')
   .option('--continue', 'Resume the previous conversation in the workdir (the default)')
@@ -200,14 +201,17 @@ program
             ? listRunningServices(target).map((service) => withServiceName(target, service))
             : [target];
           return services.flatMap((t) => {
-            const sessions = listSessions(t);
+            // 同じコンテナを指すターゲットが他にもあれば、その分は相手の行に出す。
+            const sessions = listSessions(t).filter(
+              (row) => sessionOwner(cfg, row.name, t).target === t.name
+            );
             // agy の状態はタイトルで分かる。claude に聞くのは、それで決まらない
             // セッションがあるときだけでよい (claude の無いコンテナもある)。
             const needsClaude = sessions.some((row) => !parseAntigravityTitle(row.title));
             const byWorkdir = statusByWorkdir(needsClaude ? listAgents(t) : undefined);
             return sessions.map((row) => ({
               ...row,
-              name: boothNameOf(row),
+              name: boothNameOf(row, sessionOwner(cfg, row.name, t).base),
               state: describeRow(row, byWorkdir),
             }));
           });
@@ -702,13 +706,13 @@ function indent(text: string): string {
 }
 
 /**
- * ls に出す名前。tmux は `.` を `_` に置き換えて持っているので、セッション名を
+ * ls に出す名前。name はターゲットの接尾辞を除いたセッション名。tmux は `.` を `_` に置き換えて持っているので、セッション名を
  * そのまま出すと他の booth コマンドに渡せない名前になる。ペインの作業ディレクトリ
  * 名が同じ置換でセッション名になるなら、そちらが元の booth 名。
  */
-function boothNameOf(row: SessionInfo): string {
-  const base = row.workdir ? path.posix.basename(row.workdir) : '';
-  return base && sessionName(base) === row.name ? base : row.name;
+function boothNameOf(row: SessionInfo, name: string): string {
+  const folder = row.workdir ? path.posix.basename(row.workdir) : '';
+  return folder && tmuxSafe(folder) === name ? folder : name;
 }
 
 /**
@@ -718,7 +722,9 @@ function boothNameOf(row: SessionInfo): string {
  * 場所を変えた booth を取り逃がす。
  */
 function describeRow(row: SessionInfo, byWorkdir: Map<string, AgentRecord>): string {
-  const agent = parseAntigravityTitle(row.title) ?? (row.workdir ? byWorkdir.get(row.workdir) : undefined);
+  // 起動直後の agy はまだ印を出していない。同じフォルダの claude の状態を拾わないよう分ける。
+  const agent =
+    parseAntigravityTitle(row.title) ?? (row.command === 'agy' ? undefined : byWorkdir.get(row.workdir));
   if (!agent) return '-';
   if (agent.status === 'waiting') return agent.waitingFor ? `waiting(${agent.waitingFor})` : 'waiting';
   return agent.status ?? '-';

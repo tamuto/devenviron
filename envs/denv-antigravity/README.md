@@ -8,6 +8,9 @@ Google の [Antigravity CLI](https://antigravity.google/product/antigravity-cli/
 共通する事項は denv-claudecode の README を参照。ここには異なる点だけを書く。
 
 denv-claudecode とは compose プロジェクトもイメージも別なので、同時に動かしてよい。
+コンテナを分けず denv-claudecode に agy を同居させることもできる（booth 0.10.0 以降）。
+その場合は Dockerfile の agy のインストールと `.gemini` のマウントを denv-claudecode 側へ足し、
+booth のターゲットには denv-claudecode と同じ `compose_file` と `service` を書く。
 
 ## セットアップ
 

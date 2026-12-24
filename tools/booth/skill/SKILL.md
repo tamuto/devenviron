@@ -41,6 +41,7 @@ usable. `close` waits for the current turn because a `/exit` typed mid-turn is d
 
 A target can run a different agent: `booth targets` lists them, and `-t <target>` selects one
 (e.g. `booth open api -t agy`). Pass the same `-t` to every later command for that booth.
+The same folder can be open on several targets at once; without `-t` you reach the default one.
 
 ## Branch on the exit code, then follow the "Next:" lines
 

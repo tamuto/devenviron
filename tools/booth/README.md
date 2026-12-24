@@ -47,7 +47,13 @@ booth close myproject
 
 A booth name is a folder name under `workspaces_root`. `booth open myproject` starts the
 command in `/workspaces/myproject` as session `myproject`. Because folder names are unique
-within the workspaces root, session names cannot collide.
+within the workspaces root, session names do not collide.
+
+When several targets point at the same container (claude and agy side by side, for example), the
+default target keeps the plain name and the others append theirs: `booth open myproject -t agy`
+runs as `myproject@agy`. If the default target is not among them, the first one listed keeps the
+plain name. Close your booths before changing which target that is, or booth will look for them
+under the wrong name.
 
 tmux does not allow `.` or `:` in a session name and silently rewrites them to `_`, so a booth
 named `repo.branch` (the usual shape for a git worktree) is `repo_branch` on the tmux side.
@@ -70,7 +76,7 @@ guesses a target, so nothing is started. `booth init` writes the shipped
 [defaults]
 # Used when --target is omitted. Optional if exactly one target is defined.
 target = "denv"
-# Booth names are folders under this directory, and the tmux session name.
+# Booth names are folders under this directory.
 workspaces_root = "/workspaces"
 # The command started inside tmux. {name} and {workdir} are expanded.
 # --remote-control starts an interactive session with Remote Control enabled,
@@ -113,6 +119,10 @@ puts a booth on a target other than its own, that target's `command` wins over
 
 A booth opened with `-t` needs the same `-t` on `send`, `close` and the rest. Set
 `[booths.<name>].target` to avoid repeating it.
+
+Both agents can live in one container: give the two targets the same `compose_file` and `service`.
+The same folder can then be open in both at once. They share the working tree, so avoid having
+them edit it at the same time.
 
 ### Container layouts
 

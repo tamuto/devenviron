@@ -49,6 +49,12 @@ booth 名は `workspaces_root` 直下のフォルダ名です。
 `booth open myproject` なら `/workspaces/myproject` で `myproject` というセッションを起こします。
 フォルダ名はワークスペース内で一意なので、セッション名の衝突も起きません。
 
+claude と agy の同居のように、複数のターゲットが同じコンテナを指すときは、既定のターゲットだけが
+フォルダ名をそのまま使い、他は `@ターゲット名` を付けます。`booth open myproject -t agy` なら
+`myproject@agy` です。既定のターゲットが含まれていなければ、先に書いたターゲットがそのままの名前を
+使います。この割り当てが変わる設定変更は、booth を閉じてから行ってください。開いたまま変えると、
+booth が別の名前を探してしまいます。
+
 tmux はセッション名に `.` と `:` を使えず、渡しても黙って `_` に置き換えます。そのため
 `repo.branch` のような booth 名 (git worktree でよく使う形) は、tmux 側では
 `repo_branch` という名前になります。booth のコマンドには元の名前をそのまま渡してください。
@@ -71,7 +77,7 @@ tmux はセッション名に `.` と `:` を使えず、渡しても黙って `
 [defaults]
 # --target を省略したときのターゲット。targets が1つだけなら省略可。
 target = "denv"
-# booth 名はこの下のフォルダ名として解釈される (= tmux のセッション名)。
+# booth 名はこの下のフォルダ名として解釈される。
 workspaces_root = "/workspaces"
 # tmux 内で起動するコマンド。{name} と {workdir} が展開される。
 # --remote-control は Remote Control を有効にした「対話セッション」を起こす。
@@ -115,6 +121,10 @@ continue = false
 
 `-t` を付けて開いた booth には、`send` や `close` でも同じ `-t` が要ります。常に同じ
 ターゲットを使うなら `[booths.<name>].target` に書けば省けます。
+
+1つのコンテナに両方のエージェントを入れてもかまいません。2つのターゲットに同じ `compose_file` と
+`service` を書けば、同じフォルダを両方で同時に開けます。作業フォルダは共有されるので、同時に
+編集させるのは避けてください。
 
 ### コンテナの構成
 
