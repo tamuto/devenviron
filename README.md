@@ -40,7 +40,7 @@ curl -H 'Accept: application/vnd.github.raw' https://api.github.com/repos/tamuto
 | --- | --- | --- |
 | [`envs/devcontainer/`](./envs/devcontainer/) | VSCodeのdevcontainerで利用する（従来からの方式） | VSCodeの`Reopen in Container` |
 | [`envs/denv-claudecode/`](./envs/denv-claudecode/) | Claude CodeをRemote Control付きで動かす。devcontainerを前提とせずdocker composeで起動し、セッションは[booth](./tools/booth/)が作る | `docker compose up -d` → `booth open <名前>`（[手順](./envs/denv-claudecode/README.md)） |
-| [`envs/denv-antigravity/`](./envs/denv-antigravity/) | Antigravity CLI（`agy`）を動かす。構成はdenv-claudecodeと同じで、並行して動かせる | `docker compose up -d` → `booth open <名前> -t agy`（[手順](./envs/denv-antigravity/README.md)） |
+| [`envs/denv-antigravity/`](./envs/denv-antigravity/) | Antigravity CLI（`agy`）を動かす。Remote Controlを1つ常駐させ、ブラウザから使う。denv-claudecodeと並行して動かせる | ログイン → `docker compose up -d`（[手順](./envs/denv-antigravity/README.md)） |
 
 レジストリへ公開しているのはベースイメージの`tamuto/devenviron`だけで、
 `envs/`配下の各環境は利用者の手元でビルドする。

@@ -96,7 +96,7 @@ service = "denv"
 [targets.agy]
 compose_file = "/workspaces/.devcontainer/denv-antigravity"
 service = "denv"
-command = "agy --remote-control"
+command = "agy --project {name}"
 
 # One container per project: `service` expands {name} to the booth name.
 # [targets.perproject]
