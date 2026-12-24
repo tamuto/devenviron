@@ -1,8 +1,11 @@
 # denv-antigravity の起動定義。
 #
-# コンテナはイメージの CMD (sleep) で待機し、セッションは
-# booth (pnpx @infodb/booth) が中の tmux に作る。
+# agy の Remote Control を1つだけ常駐させ、ブラウザやモバイルから使う。
+# 1つで全プロジェクトを扱い、フォルダはブラウザから追加する。
 # プロジェクトが増えてもこのファイルを編集する必要はない。
+#
+# 初回だけ、起動する前にログインが要る (README.md を参照)。
+# 未ログインのままだと serve がすぐ終了し、再起動を繰り返す。
 #
 # 環境ごとの差 (WORKSPACES_ROOT / TZ など) は .env で与える。
 # マウントを足すなど構成そのものを変える場合は compose.base.yaml を編集する。
@@ -12,6 +15,9 @@ services:
     extends:
       file: compose.base.yaml
       service: denv-antigravity
-    # Remote Control の一覧に出るインスタンス名の元になる。
+    # Remote Control の一覧に出る名前 (denv-agy-xxxx-xxxx) の元になる。
     # denv-claudecode (hostname: denv) と見分けが付く名前にしておく。
     hostname: denv-agy
+    restart: unless-stopped
+    # start ではなく serve を使う。start は systemd への登録が前提で、コンテナでは動かない。
+    command: ["agy", "remote-control", "serve"]

@@ -97,7 +97,7 @@ service = "denv"
 [targets.agy]
 compose_file = "/workspaces/.devcontainer/denv-antigravity"
 service = "denv"
-command = "agy --remote-control"
+command = "agy --project {name}"
 
 # プロジェクトごとにコンテナを分けている構成なら、service に {name} を書く。
 # booth 名と同じ名前のサービスへ exec する。

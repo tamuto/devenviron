@@ -26,15 +26,17 @@ compose_file = "/workspaces/.devcontainer/denv-claudecode"
 service = "denv"
 # project = "denv-claudecode"   # docker compose -p を明示したいとき
 
-# Antigravity CLI (agy) を入れたコンテナ (denv-antigravity)。
+# claude 以外のエージェントを起こすターゲットの例 (agy)。
+# ブラウザから使うだけなら booth は要らない。envs/denv-antigravity の常駐を使う。
 # ターゲットに command を書くと、[defaults].command の代わりに使われる。
 # booth open <名前> -t agy で開く。
+# --project は、ブラウザの Add folder で追加済みの、フォルダ名と同じ名前のプロジェクトを使う指定。
 # 上の denv と同じコンテナに agy も入れているなら、compose_file と service を揃えて書く。
 # セッション名が <名前>@agy になり、同じフォルダを claude と同時に開ける。
 # [targets.agy]
 # compose_file = "/workspaces/.devcontainer/denv-antigravity"
 # service = "denv"
-# command = "agy --remote-control"
+# command = "agy --project {name}"
 
 # プロジェクトごとにコンテナを分けている構成なら、service に {name} を書く。
 # booth 名と同じ名前のサービスへ exec する。

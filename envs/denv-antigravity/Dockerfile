@@ -1,7 +1,6 @@
 # Antigravity CLI (agy) を動かすための派生イメージ。
 #
-# コンテナ自身は何もしない。セッションは booth が中の tmux に作る。
-# (tools/booth を参照)
+# 起動するコマンドは compose.yaml 側で指定する (agy の Remote Control を常駐させる)。
 #
 # ベースイメージのバージョンは envs/ 配下の他の環境と一致させること。
 # scripts/bump_envs.sh がまとめて更新する。
@@ -19,6 +18,5 @@ ENV PATH="/root/.local/bin:${PATH}"
 
 WORKDIR /workspaces
 
-# コンテナは待機するだけ。セッションは booth が
-# docker compose exec 経由で中の tmux に作る。
+# compose.yaml を使わずに起こした場合は待機するだけ。
 CMD ["sleep", "infinity"]

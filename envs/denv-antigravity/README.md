@@ -2,15 +2,18 @@
 
 Google の [Antigravity CLI](https://antigravity.google/product/antigravity-cli/)（`agy`）を動かすための環境。
 
-構成は [denv-claudecode](../denv-claudecode/README.md) と同じで、**コンテナは待機するだけ、
-セッションは [booth](../../tools/booth/README_ja.md) が中の tmux に作る。**
+**agy の Remote Control を1つ常駐させ、
+[antigravity.google.com](https://antigravity.google.com) や Antigravity Mobile から使う。**
+1つで全プロジェクトを扱え、フォルダはブラウザの「Add folder」で追加する。
+
+[denv-claudecode](../denv-claudecode/README.md) はプロジェクトごとに booth でセッションを起こすが、
+agy で同じことをすると、起こした数だけ別の名前で一覧に並び、同じプロジェクトが重複して見える。
+プロジェクトと会話は `~/.gemini` に残るので、booth で閉じても一覧からは消えない。
+そのため、こちらは booth を使わず常駐させる。
+
 `WORKSPACES_ROOT` や `.env`、AWS 認証情報の分け方、コンテナ内からの docker 利用など、
 共通する事項は denv-claudecode の README を参照。ここには異なる点だけを書く。
-
 denv-claudecode とは compose プロジェクトもイメージも別なので、同時に動かしてよい。
-コンテナを分けず denv-claudecode に agy を同居させることもできる（booth 0.10.0 以降）。
-その場合は Dockerfile の agy のインストールと `.gemini` のマウントを denv-claudecode 側へ足し、
-booth のターゲットには denv-claudecode と同じ `compose_file` と `service` を書く。
 
 ## セットアップ
 
@@ -26,49 +29,31 @@ touch $denv/.aws-agent/config $denv/.aws-agent/credentials
 touch $denv/.config/git/config $denv/.config/git/credentials $denv/.npmrc
 ```
 
-### 2. ビルドして起こす
+### 2. ビルドしてログインする
 
 ```bash
 docker compose build
-docker compose up -d
+docker compose run --rm denv agy
 ```
 
-### 3. booth にターゲットを追加する
+画面の指示に沿って、ログインと初期設定を済ませる。
+ログインは表示された URL を手元のブラウザで開き、得られたコードを貼り付ける。
+初期設定にはデータ提供への同意の項目があるが、チェックは任意で、外したまま進められる。
 
-`~/.config/booth/booth.toml` に足す。`command` をターゲット側に書くことで、
-denv-claudecode では `claude`、こちらでは `agy` が起きるようになる。
+続けて `/model` でモデルを選んでおく。未選択だと、最初の依頼が
+`plan model not specified` で失敗することがある。終わったら `/exit` で抜ける。
 
-```toml
-[targets.agy]
-compose_file = "/root/workspaces/.devcontainer/denv-antigravity"
-service = "denv"
-command = "agy --remote-control"
-```
+**ログインより先に起動しないこと。** 未ログインだと常駐がすぐ終了し、再起動を繰り返す。
 
-ターゲットが2つになるので、`[defaults].target` で既定を決めておく。
-常に agy で開くプロジェクトは、booth 側にターゲットを書けば `-t` を省ける。
-
-```toml
-[booths.myproject]
-target = "agy"
-```
-
-### 4. 初回のログイン
+### 3. 常駐させる
 
 ```bash
-pnpx @infodb/booth open myproject -t agy --attach
+docker compose up -d
+docker compose logs denv      # Authenticated as … と出ればよい
 ```
 
-画面の指示に沿って、ログイン・初期設定・フォルダの信頼を続けて済ませる。
-ログインは表示された URL を手元のブラウザで開き、得られたコードを貼り付ける。
-終わったら `Ctrl-b d` でデタッチする。
-
-- **ログインと初期設定は一度だけでよい。** 初期設定にはデータ提供への同意の項目がある。
-  チェックは任意で、外したまま進められる。
-- **フォルダの信頼はディレクトリごとに必要。** 親フォルダを承認済みでも引き継がれない。
-  承認待ちで止まっていれば booth が報告する。
-
-以降は `booth open myproject -t agy` で、前回の会話の続きから始まる。
+[antigravity.google.com](https://antigravity.google.com) の一覧に `denv-agy-…` が出る。
+開いて「Add folder」で `/workspaces` の下のプロジェクトを追加する。
 
 ## 永続化しているもの
 
@@ -86,18 +71,56 @@ agy が書き込むものはすべて `~/.gemini` に入るため、
 `agy` 本体は永続化しない。自動更新の結果はコンテナを作り直すと失われるが、
 イメージ側のバージョンから再度更新される。
 
-## Remote Control
+## 一覧に出る名前
 
-`agy --remote-control` で起こしたセッションは
-[antigravity.google.com](https://antigravity.google.com) や Antigravity Mobile から操作できる。
+初回の起動時に `denv-agy-swift-falcon` のような名前が自動で付き、以後は同じ名前が使われる。
+変えるときは、止めてから `~/.gemini/config/config.json` の `userSettings` の中を書き換える。
 
-- 仕事用アカウント（Gemini Team / Google Workspace）では既定で無効。管理者による有効化が要る。
-  Gemini Enterprise では利用できない。
-- インスタンス名は `<hostname>-swift-falcon` のように agy が自動で付ける。
-  Claude Code と違い、booth 名を渡すことはできない。
-- 常駐デーモンの `agy remote-control start` は systemd を前提とするため、このコンテナでは使わない。
+```json
+{
+  "userSettings": {
+    "cliRemoteControlHostname": "denv-agy"
+  }
+}
+```
 
-使わない場合は、booth の `command` を `"agy"` にする。
+仕事用アカウント（Gemini Team / Google Workspace）では Remote Control が既定で無効になっており、
+管理者による有効化が要る。Gemini Enterprise では利用できない。
+
+## 許可の確認を減らす
+
+`~/.gemini/antigravity-cli/settings.json` に書く。常駐側にも適用される。
+
+```json
+{
+  "agentMode": "accept-edits",
+  "permissions": {
+    "allow": ["command(*)"],
+    "ask": ["command(docker)", "command(rm)", "command(git push)"]
+  }
+}
+```
+
+- `accept-edits` はファイルの編集だけを自動で許可する。コマンドは `permissions` で決まる。
+- `ask` はコマンドの先頭で判定するため、書き方次第ですり抜ける。うっかり防止と考えること。
+  このコンテナはホストの docker を操作できるので、`allow` を広げるときは注意する。
+- `auto` モードは使えない。必須のサンドボックスをコンテナ内では作れず、既定のモードに戻る。
+
+## denv-claudecode のイメージに同居させる
+
+コンテナのイメージを1つにまとめたい場合は、Dockerfile の agy のインストールと
+`.gemini` のマウントを denv-claudecode 側へ足し、`compose.yaml` に常駐用のサービスを加える。
+claude のコンテナとは別に動くので、作り直しても claude のセッションには影響しない。
+
+```yaml
+  agy:
+    extends:
+      file: compose.base.yaml
+      service: denv-claudecode
+    hostname: denv-agy
+    restart: unless-stopped
+    command: ["agy", "remote-control", "serve"]
+```
 
 ## Gemini API キーで使う場合
 
@@ -105,5 +128,5 @@ agy が書き込むものはすべて `~/.gemini` に入るため、
 `compose.yaml` の `environment` で `GEMINI_API_KEY` を渡す（値は `.env` に置く）。
 環境変数だけでは有効にならない。
 
-**API キーでは Remote Control を使えない。** `--remote-control` を付けると agy が起動直後に
-終了するため、booth の `command` を `"agy"` にすること。
+**API キーでは Remote Control を使えない。** `compose.yaml` の `command` を
+`["sleep", "infinity"]` に変え、[booth](../../tools/booth/README_ja.md) などでコンテナの中の `agy` を起こして使う。
