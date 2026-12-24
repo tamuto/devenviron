@@ -5,10 +5,12 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import chalk from 'chalk';
 import { Command } from 'commander';
+import { agentKind, parseAntigravityTitle } from './agent.js';
 import {
   Config,
   ConfigError,
   hasServiceTemplate,
+  homeTargetName,
   launchCommand,
   loadConfig,
   resolveBooth,
@@ -46,7 +48,7 @@ import {
   type SessionInfo,
 } from './session.js';
 
-const VERSION = '0.7.0';
+const VERSION = '0.9.0';
 
 /** 起動を見届ける時間。使える状態になれば待たずに抜けるので、実際にはここまで掛からない。 */
 const STARTUP_GRACE_MS = 8000;
@@ -62,7 +64,7 @@ const program = new Command();
 
 program
   .name('booth')
-  .description('Launch and drive claude sessions inside tmux on a docker compose service')
+  .description('Launch and drive claude / agy sessions inside tmux on a docker compose service')
   .version(VERSION)
   .option('-c, --config <path>', 'Path to booth.toml');
 
@@ -198,11 +200,15 @@ program
             ? listRunningServices(target).map((service) => withServiceName(target, service))
             : [target];
           return services.flatMap((t) => {
-            const byWorkdir = statusByWorkdir(listAgents(t));
-            return listSessions(t).map((row) => ({
+            const sessions = listSessions(t);
+            // agy の状態はタイトルで分かる。claude に聞くのは、それで決まらない
+            // セッションがあるときだけでよい (claude の無いコンテナもある)。
+            const needsClaude = sessions.some((row) => !parseAntigravityTitle(row.title));
+            const byWorkdir = statusByWorkdir(needsClaude ? listAgents(t) : undefined);
+            return sessions.map((row) => ({
               ...row,
               name: boothNameOf(row),
-              state: describeRow(row.workdir, byWorkdir),
+              state: describeRow(row, byWorkdir),
             }));
           });
         } catch (error) {
@@ -318,6 +324,10 @@ program
             printPane(booth, Number(options.pane));
             printNext(booth, result.state);
             process.exit(EXIT.waiting);
+          case 'error':
+            console.error(`${chalk.red('✖')} ${chalk.bold(booth.name)} stopped on an error`);
+            printPane(booth, Number(options.pane));
+            process.exit(EXIT.error);
           case 'timeout':
             console.log(
               chalk.yellow(`⏱ Still ${result.state.status ?? 'running'} after ${options.waitTimeout}s.`)
@@ -466,7 +476,7 @@ program
             );
             printPane(booth, 25);
             printNext(booth, result.state);
-            console.error(chalk.dim(`    booth close ${booth.name} --force   give up on the turn and kill it`));
+            console.error(chalk.dim(`    booth close ${booth.name}${targetFlag(booth)} --force   give up on the turn and kill it`));
             process.exit(EXIT.waiting);
           }
           if (result.settled === 'timeout') {
@@ -474,7 +484,7 @@ program
               `${chalk.red('✖')} ${chalk.bold(booth.name)} is still busy after ${options.settle}s.`
             );
             printNext(booth, result.state);
-            console.error(chalk.dim(`    booth close ${booth.name} --force   give up on the turn and kill it`));
+            console.error(chalk.dim(`    booth close ${booth.name}${targetFlag(booth)} --force   give up on the turn and kill it`));
             process.exit(EXIT.busy);
           }
         }
@@ -550,6 +560,11 @@ function selectTargets(cfg: Config, name?: string): Target[] {
   return [target];
 }
 
+/** 次の手順に付ける -t。付けないと別のターゲットを見に行く booth にだけ要る。 */
+function targetFlag(booth: Booth): string {
+  return homeTargetName(config(), booth.name) === booth.target.name ? '' : ` -t ${booth.target.name}`;
+}
+
 /** 状態を人向けに1〜2行で出す。注意が要る状態ならペインと次の一手も添える。 */
 function reportState(booth: Booth, state: BoothState, options: { paneOnAttention: boolean }): void {
   const text = describe(state);
@@ -563,6 +578,12 @@ function reportState(booth: Booth, state: BoothState, options: { paneOnAttention
       }
       if (state.status === 'idle') {
         console.log(`${chalk.green('●')} ${chalk.bold(booth.name)} is idle`);
+        return;
+      }
+      if (state.status === 'error') {
+        console.log(`${chalk.red('✖')} ${chalk.bold(booth.name)} stopped on an error`);
+        if (options.paneOnAttention) printPane(booth, 25);
+        printNext(booth, state);
         return;
       }
       console.log(`${chalk.cyan('◐')} ${chalk.bold(booth.name)} is ${text}`);
@@ -594,12 +615,14 @@ interface NextStep {
  * 知識はドキュメントではなくここに置く。
  */
 function nextSteps(booth: Booth, state: BoothState): NextStep[] {
+  const at = targetFlag(booth);
+  const isClaude = agentKind(booth.command) === 'claude';
   switch (state.phase) {
     case 'absent':
-      return [{ command: `booth open ${booth.name}`, why: 'start the session' }];
+      return [{ command: `booth open ${booth.name}${at}`, why: 'start the session' }];
 
     case 'starting':
-      if (state.blockedOn === 'login') {
+      if (state.blockedOn === 'login' && isClaude) {
         return [
           {
             command: `${composeCommand(booth.target)} run --rm ${booth.target.service} claude`,
@@ -607,28 +630,40 @@ function nextSteps(booth: Booth, state: BoothState): NextStep[] {
           },
         ];
       }
+      if (state.blockedOn && !isClaude) {
+        // agy はログインから信頼の承認までを、起こしたセッションの中で続けて済ませられる。
+        return [
+          {
+            command: `booth attach ${booth.name}${at}`,
+            why: 'finish sign-in, first-run setup and folder trust there, then detach',
+          },
+        ];
+      }
       if (state.blockedOn === 'trust') {
         return [
           {
-            command: `booth attach ${booth.name}`,
+            command: `booth attach ${booth.name}${at}`,
             why: "approve the folder yourself — the dialog's default is 'No, exit', so Enter would end the session",
           },
         ];
       }
-      return [{ command: `booth status ${booth.name}`, why: 'check again in a moment' }];
+      return [{ command: `booth status ${booth.name}${at}`, why: 'check again in a moment' }];
 
     case 'ready':
       if (state.status === 'waiting') {
         return [
-          { command: `booth key ${booth.name} Escape`, why: 'dismiss it' },
-          { command: `booth key ${booth.name} Down Enter`, why: 'move and confirm (text will not reach a dialog)' },
-          { command: `booth attach ${booth.name}`, why: 'answer it by hand' },
+          { command: `booth key ${booth.name}${at} Escape`, why: 'dismiss it' },
+          { command: `booth key ${booth.name}${at} Down Enter`, why: 'move and confirm (text will not reach a dialog)' },
+          { command: `booth attach ${booth.name}${at}`, why: 'answer it by hand' },
         ];
+      }
+      if (state.status === 'error') {
+        return [{ command: `booth logs ${booth.name}${at} -n 40`, why: 'see what went wrong' }];
       }
       if (state.status !== 'idle' && state.status !== undefined) {
         return [
-          { command: `booth status ${booth.name} --wait-for settled`, why: 'block until it finishes or needs you' },
-          { command: `booth logs ${booth.name} -n 40`, why: 'see what it is doing' },
+          { command: `booth status ${booth.name}${at} --wait-for settled`, why: 'block until it finishes or needs you' },
+          { command: `booth logs ${booth.name}${at} -n 40`, why: 'see what it is doing' },
         ];
       }
       return [];
@@ -682,8 +717,8 @@ function boothNameOf(row: SessionInfo): string {
  * workdir を組み立てると、tmux に置換された名前や [booths.*].workdir で
  * 場所を変えた booth を取り逃がす。
  */
-function describeRow(workdir: string, byWorkdir: Map<string, AgentRecord>): string {
-  const agent = workdir ? byWorkdir.get(workdir) : undefined;
+function describeRow(row: SessionInfo, byWorkdir: Map<string, AgentRecord>): string {
+  const agent = parseAntigravityTitle(row.title) ?? (row.workdir ? byWorkdir.get(row.workdir) : undefined);
   if (!agent) return '-';
   if (agent.status === 'waiting') return agent.waitingFor ? `waiting(${agent.waitingFor})` : 'waiting';
   return agent.status ?? '-';
@@ -692,6 +727,7 @@ function describeRow(workdir: string, byWorkdir: Map<string, AgentRecord>): stri
 function colorState(state: string): string {
   if (state.startsWith('waiting')) return chalk.yellow(state);
   if (state === 'idle') return chalk.green(state);
+  if (state === 'error') return chalk.red(state);
   if (state === '-') return chalk.dim(state);
   return chalk.cyan(state);
 }

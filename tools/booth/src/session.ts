@@ -1,3 +1,4 @@
+import { instrumentCommand } from './agent.js';
 import type { Booth, Target } from './config.js';
 import { runExec, runTmux, runTmuxOrThrow } from './docker.js';
 
@@ -12,10 +13,12 @@ export interface SessionInfo {
   windows: number;
   attached: boolean;
   command: string;
+  /** 端末のタイトル。agy の状態はここに出る (agent.ts を参照)。 */
+  title: string;
 }
 
 const LIST_FORMAT = '#{session_name}\t#{session_created}\t#{session_windows}\t#{session_attached}';
-const PANE_FORMAT = '#{session_name}\t#{pane_current_path}\t#{pane_current_command}';
+const PANE_FORMAT = '#{session_name}\t#{pane_current_path}\t#{pane_current_command}\t#{pane_title}';
 
 /**
  * tmux のターゲット指定。以下すべて booth 名ではなく Booth.session を渡すこと。
@@ -47,7 +50,7 @@ export function createSession(booth: Booth, command: string[]): void {
     booth.session,
     '-c',
     booth.workdir,
-    ...command,
+    ...instrumentCommand(command),
   ]);
 }
 
@@ -56,13 +59,13 @@ export function listSessions(target: Target): SessionInfo[] {
   // セッションが1つも無いときの `no server running` は空リストとして扱う。
   if (listed.status !== 0) return [];
 
-  const panes = new Map<string, { workdir: string; command: string }>();
+  const panes = new Map<string, { workdir: string; command: string; title: string }>();
   const paneResult = runTmux(target, ['list-panes', '-a', '-F', PANE_FORMAT]);
   if (paneResult.status === 0) {
     for (const line of splitLines(paneResult.stdout)) {
-      const [session, workdir, command] = line.split('\t');
+      const [session, workdir, command, title] = line.split('\t');
       if (session && command && !panes.has(session)) {
-        panes.set(session, { workdir: workdir ?? '', command });
+        panes.set(session, { workdir: workdir ?? '', command, title: title ?? '' });
       }
     }
   }
@@ -79,6 +82,7 @@ export function listSessions(target: Target): SessionInfo[] {
       windows: Number(windows) || 0,
       attached: attached === '1',
       command: pane?.command ?? '-',
+      title: pane?.title ?? '',
     };
   });
 }
@@ -111,6 +115,12 @@ export function capturePane(target: Target, session: string, lines: number): str
   ]);
   // ペイン下端の空行までは読んでも仕方ないので落とす。
   return `${out.replace(/\s+$/, '')}\n`;
+}
+
+/** 端末のタイトル。取れなければ空文字。 */
+export function paneTitle(target: Target, session: string): string {
+  const result = runTmux(target, ['display-message', '-p', '-t', paneTarget(session), '#{pane_title}']);
+  return result.status === 0 ? result.stdout.trim() : '';
 }
 
 export function killSession(target: Target, session: string): void {

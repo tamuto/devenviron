@@ -1,7 +1,7 @@
 # @infodb/booth
 
 **booth**（docker compose サービス上の tmux セッション）を開き、その中で対話型コマンド
-（主に `claude`）を起動する CLI です。
+（主に `claude`、または Antigravity CLI の `agy`）を起動する CLI です。
 
 `booth open` が返ったあともコマンドは動き続けます。以降は `booth send` で話しかけ、
 `booth logs` で読み、`booth attach` で座り、`booth close` で閉じます。close は
@@ -87,6 +87,12 @@ compose_file = "/workspaces/.devcontainer/denv-claudecode"
 service = "denv"
 # project = "denv-claudecode"   # 指定すると docker compose -p に渡る
 
+# 別のエージェントを入れたコンテナ。command と continue はターゲットごとに書ける。
+[targets.agy]
+compose_file = "/workspaces/.devcontainer/denv-antigravity"
+service = "denv"
+command = "agy --remote-control"
+
 # プロジェクトごとにコンテナを分けている構成なら、service に {name} を書く。
 # booth 名と同じ名前のサービスへ exec する。
 # [targets.perproject]
@@ -99,6 +105,18 @@ target = "denv"
 command = "claude --remote-control myproject --add-dir /workspaces/shared"
 continue = false
 ```
+
+### コマンドの振り分け
+
+起こすコマンドは `[booths.*]` → `[targets.*]` → `[defaults]` の順で、最初に書かれているものが
+使われます。上の例なら `booth open foo` は `claude`、`booth open foo -t agy` は `agy` です。
+`--target` で本来とは別のターゲットへ載せたときだけは、そのターゲットの `command` が
+`[booths.*].command` より優先されます。claude の無いコンテナで claude を起こさないためです。
+
+`-t` を付けて開いた booth には、`send` や `close` でも同じ `-t` が要ります。常に同じ
+ターゲットを使うなら `[booths.<name>].target` に書けば省けます。
+
+### コンテナの構成
 
 どちらの構成でも動きます。`service = "{name}"` なら booth ごとに専用コンテナが対応し、
 `booth ls` は起動中のサービスを compose に列挙させて順に問い合わせます（tmux が無いサービスは
@@ -117,7 +135,8 @@ continue = false
 
 `booth open` は既定でコマンドに `--continue` を足します。開き直した booth は、その作業
 ディレクトリで前回していた会話をそのまま引き継ぎます。夜に閉じて朝に開き直しても話の続きから
-始められる、という状態が既定です。
+始められる、という状態が既定です。`agy` も同じフラグで動き、引き継ぐ会話が無ければ新しい会話で始まります。
+以下の2段落は `claude` の話です。
 
 その作業ディレクトリで初めて開くときは引き継ぐ会話がなく、`claude --continue` は起動せずに
 終了します。booth は起動直後にセッションが死んだことを見て、`--continue` 無しで開き直し、
@@ -131,7 +150,7 @@ continue = false
 
 都度変えたいときは `booth open <name> --no-continue`（設定で切っている場合は `--continue`）、
 booth ごとなら `[booths.<name>].continue`、全体なら `[defaults].continue` で指定します。
-`command` に既に `-c` / `--continue` / `-r` / `--resume` が書かれていれば booth は二重には
+`command` に既に `-c` / `--continue` / `-r` / `--resume` / `--conversation` が書かれていれば booth は二重には
 足しません。なお `booth` 自身の `-c` は `--config` なので、引き継ぎの指定は `--continue` と
 省略せずに書きます。
 
@@ -160,17 +179,23 @@ booth の要点は、コマンドを投げっぱなしにしないことです�
 必要になった時点で止まり**、その旨をペインごと出力します。操作している人（あるいは AI）が
 そこで反応できるようにするためです。
 
-状態はコンテナ内の `claude agents --json` から取っており、画面の文字列解析ではありません。
+状態は、`claude` ならコンテナ内の `claude agents --json` から取っており、画面の文字列解析では
+ありません。`agy` には同等のコマンドが無いため、booth が起動時に `--settings` で `title`
+スクリプトを渡し、agy が知らせてくる状態を端末のタイトル経由で読みます。設定はそのセッション限りで、
+`settings.json` は変わりません（自分の `title` 設定は booth 内では使われません）。`command` に
+自分で `--settings` を書いた場合は booth は足さず、状態は `no status` になります。
+
 3 段階に分かれます。
 
 | 状態 | 意味 | 終了コード |
 | --- | --- | --- |
 | `not open` | tmux セッションが無い | 13 |
-| `starting` | セッションはあるが claude がまだ登録されていない。起動途中か、ログイン画面・信頼ダイアログで停止（どちらかを booth が判定して伝える） | 12 |
+| `starting` | セッションはあるがまだ使えない。起動途中か、ログイン画面・初期設定・信頼ダイアログで停止（どれかを booth が判定して伝える） | 12 |
 | `idle` | プロンプト待ち。入力を受け付ける | 0 |
 | `busy` | ターンを処理中 | 10 |
 | `waiting` | 人が答えるべきもので停止。ダイアログや許可プロンプト。`waitingFor` に理由が入る | 11 |
-| `no status` | claude 以外を起こしている booth。報告すべき状態が無い | 0 |
+| `error` | `agy` がエラーで止まった | 1 |
+| `no status` | `claude` / `agy` 以外を起こしている booth。報告すべき状態が無い | 0 |
 
 `booth send` はターンの完了を待って 0 で終わります。途中でダイアログに入った場合は 11 で
 終わり、ペインを表示します。ダイアログが開いている間にテキストを送っても入力欄には届かない

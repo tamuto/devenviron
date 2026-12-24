@@ -1,7 +1,7 @@
 {
   "name": "@infodb/booth",
-  "version": "0.8.0",
-  "description": "Launch and drive claude sessions inside tmux on a docker compose service (devenviron)",
+  "version": "0.9.0",
+  "description": "Launch and drive claude / agy sessions inside tmux on a docker compose service (devenviron)",
   "homepage": "https://github.com/tamuto/devenviron/tree/main/tools/booth",
   "bugs": "https://github.com/tamuto/devenviron/issues",
   "repository": {
@@ -14,6 +14,7 @@
     "tmux",
     "docker-compose",
     "claude",
+    "antigravity",
     "remote-control",
     "session",
     "cli"

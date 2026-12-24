@@ -1,18 +1,18 @@
 ---
 name: booth
-description: Start, check, and stop a Claude Code session that runs inside a docker compose container, using the booth CLI. Use when asked to open, inspect, feed, or close a booth, or to work with a claude session hosted on a container rather than in this terminal.
+description: Start, check, and stop a Claude Code or Antigravity CLI (agy) session that runs inside a docker compose container, using the booth CLI. Use when asked to open, inspect, feed, or close a booth, or to work with a claude or agy session hosted on a container rather than in this terminal.
 ---
 
 # booth
 
-`booth` runs a Claude Code session in a tmux session on a docker compose service and drives it
+`booth` runs a Claude Code (or Antigravity CLI) session in a tmux session on a docker compose service and drives it
 from outside. Invoke it as `pnpx @infodb/booth <command>`, or as `booth` when installed globally.
 
 The session outlives the command that started it: open it once, then talk to it over many turns.
 
 ## Ask before spending the user's usage
 
-`booth open` starts a Claude session and `booth send` makes one take a turn. Both consume the
+`booth open` starts an agent session and `booth send` makes one take a turn. Both consume the
 account's subscription usage, and **you cannot measure how much** — do not estimate it. Ask the
 user first unless they just asked you to. `targets`, `ls`, `status` and `logs` cost nothing.
 
@@ -39,6 +39,9 @@ slate. On a workdir that has no conversation yet, booth falls back to a fresh on
 usable. `close` waits for the current turn because a `/exit` typed mid-turn is dropped.
 `close --force` skips that wait and kills the session, losing whatever the turn was doing.
 
+A target can run a different agent: `booth targets` lists them, and `-t <target>` selects one
+(e.g. `booth open api -t agy`). Pass the same `-t` to every later command for that booth.
+
 ## Branch on the exit code, then follow the "Next:" lines
 
 Every command exits with the state the booth ended in.
@@ -50,7 +53,7 @@ Every command exits with the state the booth ended in.
 | 11 | waiting — a decision is pending |
 | 12 | starting — not usable yet, or stopped at login or the trust dialog |
 | 13 | not open |
-| 1 | config or docker error |
+| 1 | config or docker error, or the agent stopped on an error |
 
 When booth stops because something is needed, **it prints the exact commands to run next, under
 `Next:`**. Follow those instead of improvising; they are built from the state it just observed,

@@ -1,0 +1,48 @@
+# denv-antigravity の共通設定。
+#
+# サービスは compose.yaml 側で定義し、
+# このファイルの denv-antigravity サービスを extends して共通設定を引き継ぐ。
+# 構成の考え方は envs/denv-claudecode/compose.base.yaml と同じ。
+#
+# Remote Control は外向き通信のみで成立するため、ポート公開は不要。
+
+services:
+  denv-antigravity:
+    # レジストリへは公開しない。各利用者の手元でビルドして使う。
+    image: denv-antigravity:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # Jetson などでビルド中の名前解決に失敗する場合は .env で host を指定する。
+      #   DENV_BUILD_NETWORK=host
+      network: ${DENV_BUILD_NETWORK:-default}
+    stdin_open: true
+    tty: true
+    volumes:
+      - ${WORKSPACES_ROOT:-/root/workspaces}:/workspaces
+      # agy の認証情報・設定・会話履歴・MCP の登録。
+      # agy が書き込むものはすべてこの配下に入るため、マウントはこの1つで足りる。
+      # (~/.claude.json のような、ホーム直下の単独ファイルは無い)
+      # 認証トークンの保存先は本来 OS のキーリングだが、
+      # コンテナ内ではファイルに切り替わり、ここに含まれる。
+      - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.gemini:/root/.gemini
+      # agy 本体のある /root/.local/bin は永続化しない。
+      # 永続化すると、イメージを作り直しても古い本体が優先されてしまう。
+      #
+      # 以下は開発で利用する認証情報と設定。
+      # **devcontainer.json の mounts、denv-claudecode の volumes と揃えること。**
+      # AWS だけは、人用の .aws ではなく AI エージェント用の .aws-agent を使う。
+      - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.ssh:/root/.ssh
+      - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.aws-agent:/root/.aws
+      - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.npmrc:/root/.npmrc
+      - ${WORKSPACES_ROOT:-/root/workspaces}/.devcontainer/denv/.config:/root/.config
+      # コンテナ内から docker コマンドを使うためのホストのソケット。
+      # 詳細と注意点は docs/docker.md を参照。
+      - /var/run/docker.sock:/var/run/docker.sock
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - TZ=${TZ:-Asia/Tokyo}
+      # コンテナ内から docker run する際の -v はホスト側のパスとして解釈される。
+      # /workspaces に対応するホスト側のパスを渡しておく。
+      - DENV_HOST_WORKSPACES=${WORKSPACES_ROOT:-/root/workspaces}
